@@ -101,6 +101,21 @@ These come from the dog adoption platform, so Match-Me looks similar and can be 
 - Never run `npx shadcn init` again: it overwrites the theme and brings back the Geist font.
 - `npx shadcn add ...` is fine, but answer **no** if it asks to overwrite `globals.css` or an existing file.
 
+**Database: person B** (`backend/src/main/resources/schema.sql`)
+
+- The naming rules in **Database conventions** above are the platform's. Keep them exactly.
+- All tables go in our own `matching` schema, never in `public`, so they don't clash with the platform's tables.
+- Keep the nullable `platform_dog_id` column in `dog_profile`, even though nothing uses it yet. It links a dog to the real platform later.
+
+**Framework: person C**
+
+- Next.js needs to stay on version 16, the same as the platform. Don't upgrade or downgrade it.
+
+**Not copied: the endpoints**
+
+- We share values with the platform, never its API. Our endpoints follow the school brief (`/users/{id}`, `/me`, `/recommendations`…), not the platform's.
+
+
 ## Code rules
 
 - The matching engine is plain Java: no Spring annotations, no JPA, no database calls inside.
