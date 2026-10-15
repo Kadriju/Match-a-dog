@@ -71,6 +71,36 @@ Value lists (dog size, sex, countries, energy level and so on) are agreed in `do
 - Each list exists once in the backend (a Java enum) and once in the frontend (a TypeScript type in `frontend/src/types/`).
 - Never write a value like `"medium"` directly in a page, query or test.
 
+## Parts copied from the platform (don't change without asking the lead)
+
+These come from the dog adoption platform, so Match-Me looks similar and can be connected to it later.
+
+**Shared values, Part A: persons B and C** (`docs/shared-values.md`)
+
+- `sex`: `male`, `female`
+- `size`: `small`, `medium`, `large` (no `xlarge`)
+- `adoption_status`: `available`, `pending`, `adopted`
+- `country`: English names, e.g. `Estonia` (EU countries only)
+- Write them exactly like this: lowercase, same spelling. Don't add or rename values; ask the lead first.
+- **B:** these become the Java enums.
+- **C:** these become the TypeScript types in `frontend/src/types/`.
+- Both must match the file exactly.
+
+**Age: persons B and C**
+
+- Stored as whole years in `age`, the same as the platform. 
+- Age groups for preferences: 0–1, 2–5 and 6+ years, worked out from `age`, never stored.
+- **B:** store and compare age in whole years.
+- **C:** show `0` as "under 1 year"; show the age groups in the preference form.
+
+**Theme: person C ** (`frontend/src/app/globals.css`, `frontend/src/app/layout.tsx`)
+
+- The colours are the platform's palette. Don't change the hex values.
+- Use colour names in components (`bg-primary`, `text-foreground`, `bg-card`, `bg-deep-green`), never hex codes like `bg-[#3b6f58]`.
+- Fonts: Poppins (main text) and Kalam (accents, `font-kalam`). Don't add other fonts.
+- Never run `npx shadcn init` again: it overwrites the theme and brings back the Geist font.
+- `npx shadcn add ...` is fine, but answer **no** if it asks to overwrite `globals.css` or an existing file.
+
 ## Code rules
 
 - The matching engine is plain Java: no Spring annotations, no JPA, no database calls inside.

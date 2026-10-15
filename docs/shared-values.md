@@ -23,15 +23,14 @@ Austria, Belgium, Bulgaria, Croatia, Cyprus, Czechia, Denmark, Estonia, Finland,
 
 ### Age
 
-The platform stores age as whole **years** and proposes the search groups 0–1, 2–5 and 6+ years. We store age in **months** (`age_months`), so young puppies can be told apart, and use the same groups:
+Stored as whole years, `age` (same as the platform). Puppies under 1 year are `0` and shown as "under 1 year".
 
-| Group value | Platform label | Age in months |
+| Group | Value | Age in years |
 | --- | --- | --- |
-| `0_1` | 0–1 years | 0–23 |
-| `2_5` | 2–5 years | 24–71 |
-| `6_plus` | 6+ years | 72 and over |
+| 0–1 years | `0_1` | 0–1 |
+| 2–5 years | `2_5` | 2–5 |
+| 6+ years | `6_plus` | 6 and older |
 
-When moving to the platform later: years = months ÷ 12, rounded down.
 
 ## Part B: our own matching values
 
