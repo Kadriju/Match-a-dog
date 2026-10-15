@@ -1,0 +1,174 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+@custom-variant dark (&:is(.dark *));
+
+/* Fonts are loaded in app/layout.tsx with next/font (Poppins and Kalam,
+   same as the dog adoption platform). shadcn's colour mappings follow. */
+@theme inline {
+  --font-sans: var(--nf-poppins), ui-sans-serif, system-ui, sans-serif;
+  --font-heading: var(--nf-poppins), ui-sans-serif, system-ui, sans-serif;
+  --font-kalam: var(--nf-kalam), cursive;
+
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --color-foreground: var(--foreground);
+  --color-background: var(--background);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+}
+
+/* Colour palette shared with the dog adoption platform,
+   so classes like bg-sage-green work in both projects. */
+@theme {
+  --color-warm-white: #faf3e0;
+  --color-light-gray: #cccccc;
+  --color-soft-beige: #f5efe6;
+  --color-golden-beige: #e3c27e;
+  --color-pastel-yellow: #ffe082;
+  --color-soft-mustard: #d8b25c;
+  --color-warm-golden-yellow: #e4af28;
+  --color-logo-yellow: #eeba2b;
+
+  --color-soft-peach: #fde9e0;
+  --color-muted-rose: #c98585;
+  --color-muted-coral: #e6a4b4;
+  --color-medium-salmon: #e56767;
+  --color-rosy-brown: #b76e79;
+
+  --color-muted-lavender: #a784af;
+  --color-soft-dark-purple: #5d3a6a;
+  --color-dark-grape: #46265a;
+
+  --color-light-chestnut: #b38b6d;
+  --color-warm-taupe: #c2a28d;
+  --color-medium-brown: #6b5843;
+  --color-dark-brown: #5c4326;
+
+  --color-sage-green: #a8bba2;
+  --color-muted-teal: #6b9080;
+  --color-deep-green-teal: #38584f;
+  --color-deep-green: #3b6f58;
+
+  --color-powder-blue: #bfd7ea;
+  --color-royal-blue: #3a7fc1;
+
+  --color-text-dark: #3d2a19;
+  --color-logo-frame: #7e3e20;
+}
+
+/* shadcn component colours, set to the platform palette */
+:root {
+  --background: #a8bba2;            /* sage-green: page background */
+  --foreground: #3d2a19;            /* text-dark: body text */
+  --card: #faf3e0;                  /* warm-white: boxes */
+  --card-foreground: #3d2a19;
+  --popover: #faf3e0;               /* dropdowns and menus */
+  --popover-foreground: #3d2a19;
+  --primary: #3b6f58;               /* deep-green: main buttons */
+  --primary-foreground: #faf3e0;
+  --secondary: #faf3e0;             /* light buttons */
+  --secondary-foreground: #3d2a19;
+  --muted: #f5efe6;                 /* soft-beige: subtle backgrounds */
+  --muted-foreground: #6b5843;      /* medium-brown: helper text */
+  --accent: #fde9e0;                /* soft-peach: hover backgrounds */
+  --accent-foreground: #3d2a19;
+  --destructive: #e56767;           /* medium-salmon: errors */
+  --border: #cccccc;                /* light-gray: form fields */
+  --input: #cccccc;
+  --ring: #5d3a6a;                  /* soft-dark-purple: focus outline */
+  --chart-1: #3b6f58;
+  --chart-2: #6b9080;
+  --chart-3: #e4af28;
+  --chart-4: #c98585;
+  --chart-5: #5d3a6a;
+  --radius: 0.625rem;
+  --sidebar: #faf3e0;
+  --sidebar-foreground: #3d2a19;
+  --sidebar-primary: #3b6f58;
+  --sidebar-primary-foreground: #faf3e0;
+  --sidebar-accent: #fde9e0;
+  --sidebar-accent-foreground: #3d2a19;
+  --sidebar-border: #cccccc;
+  --sidebar-ring: #5d3a6a;
+}
+
+/* Dark mode: shadcn's default, not used for the review */
+.dark {
+  --background: oklch(0.145 0 0);
+  --foreground: oklch(0.985 0 0);
+  --card: oklch(0.205 0 0);
+  --card-foreground: oklch(0.985 0 0);
+  --popover: oklch(0.205 0 0);
+  --popover-foreground: oklch(0.985 0 0);
+  --primary: oklch(0.922 0 0);
+  --primary-foreground: oklch(0.205 0 0);
+  --secondary: oklch(0.269 0 0);
+  --secondary-foreground: oklch(0.985 0 0);
+  --muted: oklch(0.269 0 0);
+  --muted-foreground: oklch(0.708 0 0);
+  --accent: oklch(0.269 0 0);
+  --accent-foreground: oklch(0.985 0 0);
+  --destructive: oklch(0.704 0.191 22.216);
+  --border: oklch(1 0 0 / 10%);
+  --input: oklch(1 0 0 / 15%);
+  --ring: oklch(0.556 0 0);
+  --chart-1: oklch(0.87 0 0);
+  --chart-2: oklch(0.556 0 0);
+  --chart-3: oklch(0.439 0 0);
+  --chart-4: oklch(0.371 0 0);
+  --chart-5: oklch(0.269 0 0);
+  --sidebar: oklch(0.205 0 0);
+  --sidebar-foreground: oklch(0.985 0 0);
+  --sidebar-primary: oklch(0.488 0.243 264.376);
+  --sidebar-primary-foreground: oklch(0.985 0 0);
+  --sidebar-accent: oklch(0.269 0 0);
+  --sidebar-accent-foreground: oklch(0.985 0 0);
+  --sidebar-border: oklch(1 0 0 / 10%);
+  --sidebar-ring: oklch(0.556 0 0);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+  html {
+    @apply font-sans;
+  }
+}
