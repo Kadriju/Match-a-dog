@@ -79,3 +79,35 @@ CREATE TABLE IF NOT EXISTS matching.adopter_country (
     CONSTRAINT uq_adopter_country_app_user_country UNIQUE (country, app_user_id),
     CONSTRAINT ck_adopter_country_country CHECK (country IN ('Austria', 'Belgium', 'Bulgaria', 'Croatia', 'Cyprus', 'Czechia', 'Denmark', 'Estonia', 'Finland', 'France', 'Germany', 'Greece', 'Hungary', 'Ireland', 'Italy', 'Latvia', 'Lithuania', 'Luxembourg', 'Malta', 'Netherlands', 'Poland', 'Portugal', 'Romania', 'Slovakia', 'Slovenia', 'Spain', 'Sweden'))
 );
+
+CREATE TABLE IF NOT EXISTS matching.dog_profile (
+    id              BIGINT GENERATED ALWAYS AS IDENTITY,
+    app_user_id     BIGINT NOT NULL,
+    platform_dog_id BIGINT,
+    about_me        TEXT NOT NULL,
+    size            VARCHAR(20) NOT NULL,
+    age             INTEGER NOT NULL,
+    sex             VARCHAR(20) NOT NULL,
+    breed           VARCHAR(50) NOT NULL,
+    energy_level    VARCHAR(20) NOT NULL,
+    temperament     VARCHAR(20) NOT NULL,
+    good_with_kids  VARCHAR(20) NOT NULL,
+    good_with_cats  VARCHAR(20) NOT NULL,
+    good_with_dogs  VARCHAR(20) NOT NULL,
+    adoption_status VARCHAR(20) NOT NULL,
+    date_created    TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(),
+    date_updated    TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(),
+
+    CONSTRAINT pk_dog_profile PRIMARY KEY (id),
+    CONSTRAINT fk_dog_profile_app_user FOREIGN KEY (app_user_id) REFERENCES matching.app_user(id),
+    CONSTRAINT uq_dog_profile_app_user UNIQUE (app_user_id),
+    CONSTRAINT ck_dog_profile_size CHECK (size IN ('small', 'medium', 'large')),
+    CONSTRAINT ck_dog_profile_age CHECK (age >= 0),
+    CONSTRAINT ck_dog_profile_sex CHECK (sex IN ('male', 'female')),
+    CONSTRAINT ck_dog_profile_energy_level CHECK (energy_level IN ('low', 'medium', 'high', 'unknown')),
+    CONSTRAINT ck_dog_profile_temperament CHECK (temperament IN ('calm', 'friendly', 'shy', 'independent', 'protective', 'unknown')),
+    CONSTRAINT ck_dog_profile_good_with_kids CHECK (good_with_kids IN ('yes', 'no', 'unknown')),
+    CONSTRAINT ck_dog_profile_good_with_cats CHECK (good_with_cats IN ('yes', 'no', 'unknown')),
+    CONSTRAINT ck_dog_profile_good_with_dogs CHECK (good_with_dogs IN ('yes', 'no', 'unknown')),
+    CONSTRAINT ck_dog_profile_adoption_status CHECK (adoption_status IN ('available', 'pending', 'adopted'))
+);
