@@ -17,7 +17,34 @@ CREATE TABLE IF NOT EXISTS matching.app_user (
     city          VARCHAR(100),
     date_created  TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(),
     date_updated  TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(),
+
     CONSTRAINT pk_app_user PRIMARY KEY (id),
     CONSTRAINT uq_app_user_email UNIQUE (email),
     CONSTRAINT ck_app_user_role CHECK (role IN ('adopter', 'dog'))
 );
+
+CREATE TABLE IF NOT EXISTS matching.adopter_profile (
+    id                  BIGINT GENERATED ALWAYS AS IDENTITY,
+    app_user_id         BIGINT NOT NULL,
+    about_me            TEXT NOT NULL,
+    living_space        VARCHAR(20) NOT NULL,
+    has_yard            BOOLEAN NOT NULL,
+    activity_level      VARCHAR(255) NOT NULL,
+    time_alone          VARCHAR(255) NOT NULL,
+    children_at_home    VARCHAR(20) NOT NULL,
+    other_pets          VARCHAR(20) NOT NULL,
+    experience_level    VARCHAR(255) NOT NULL,
+    date_created        TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(),
+    date_updated        TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(),
+    
+    CONSTRAINT pk_adopter_profile PRIMARY KEY (id),
+    CONSTRAINT fk_adopter_profile_app_user FOREIGN KEY (app_user_id) REFERENCES matching.app_user(id),
+    CONSTRAINT uq_adopter_profile_app_user UNIQUE (app_user_id),
+    CONSTRAINT ck_adopter_profile_living_space CHECK (living_space IN ('apartment', 'house')),
+    CONSTRAINT ck_adopter_profile_activity_level CHECK (activity_level IN ('low', 'medium', 'high')),
+    CONSTRAINT ck_adopter_profile_time_alone CHECK (time_alone IN ('short', 'medium', 'long')),
+    CONSTRAINT ck_adopter_profile_children_at_home CHECK (children_at_home IN ('none', 'older_only', 'young_children')),
+    CONSTRAINT ck_adopter_profile_other_pets CHECK (other_pets IN ('none', 'cats', 'dogs', 'cats_and_dogs')),
+    CONSTRAINT ck_adopter_profile_experience_level CHECK (experience_level IN ('first_dog', 'some', 'experienced'))
+);
+
