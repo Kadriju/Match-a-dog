@@ -48,3 +48,22 @@ CREATE TABLE IF NOT EXISTS matching.adopter_profile (
     CONSTRAINT ck_adopter_profile_experience_level CHECK (experience_level IN ('first_dog', 'some', 'experienced'))
 );
 
+CREATE TABLE IF NOT EXISTS matching.adopter_preference (
+    id                      BIGINT GENERATED ALWAYS AS IDENTITY,
+    app_user_id             BIGINT NOT NULL,
+    wanted_size             VARCHAR(20)[] NOT NULL,
+    wanted_age_group        VARCHAR(20)[] NOT NULL,
+    wanted_energy_level     VARCHAR(20)[] NOT NULL,
+    wanted_good_with_cats   BOOLEAN NOT NULL,
+    wanted_good_with_kids   BOOLEAN NOT NULL,
+    date_created            TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(),
+    date_updated            TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(),
+
+    CONSTRAINT pk_adopter_preference PRIMARY KEY (id),
+    CONSTRAINT fk_adopter_preference_app_user FOREIGN KEY (app_user_id) REFERENCES matching.app_user(id),
+    CONSTRAINT uq_adopter_preference_app_user UNIQUE (app_user_id),
+    CONSTRAINT ck_adopter_preference_wanted_size CHECK (wanted_size <@ ARRAY['small', 'medium', 'large']::VARCHAR(20)[] AND cardinality(wanted_size) > 0),
+    CONSTRAINT ck_adopter_preference_wanted_age_group CHECK (wanted_age_group <@ ARRAY['0_1', '2_5', '6_plus']::VARCHAR(20)[] AND cardinality(wanted_age_group) > 0),
+    CONSTRAINT ck_adopter_preference_wanted_energy_level CHECK (wanted_energy_level <@ ARRAY['low', 'medium', 'high']::VARCHAR(20)[] AND cardinality(wanted_energy_level) > 0)
+);
+
