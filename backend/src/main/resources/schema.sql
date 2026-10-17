@@ -67,3 +67,15 @@ CREATE TABLE IF NOT EXISTS matching.adopter_preference (
     CONSTRAINT ck_adopter_preference_wanted_energy_level CHECK (wanted_energy_level <@ ARRAY['low', 'medium', 'high']::VARCHAR(20)[] AND cardinality(wanted_energy_level) > 0)
 );
 
+CREATE TABLE IF NOT EXISTS matching.adopter_country (
+    id              BIGINT GENERATED ALWAYS AS IDENTITY,
+    app_user_id     BIGINT NOT NULL,
+    country         VARCHAR(20) NOT NULL,
+    date_created    TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(),
+    date_updated    TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(),
+
+    CONSTRAINT pk_adopter_country PRIMARY KEY (id),
+    CONSTRAINT fk_adopter_country_app_user FOREIGN KEY (app_user_id) REFERENCES matching.app_user(id),
+    CONSTRAINT uq_adopter_country_app_user_country UNIQUE (country, app_user_id),
+    CONSTRAINT ck_adopter_country_country CHECK (country IN ('Austria', 'Belgium', 'Bulgaria', 'Croatia', 'Cyprus', 'Czechia', 'Denmark', 'Estonia', 'Finland', 'France', 'Germany', 'Greece', 'Hungary', 'Ireland', 'Italy', 'Latvia', 'Lithuania', 'Luxembourg', 'Malta', 'Netherlands', 'Poland', 'Portugal', 'Romania', 'Slovakia', 'Slovenia', 'Spain', 'Sweden'))
+);
