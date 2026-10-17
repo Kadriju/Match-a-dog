@@ -29,14 +29,14 @@ CREATE TABLE IF NOT EXISTS matching.adopter_profile (
     about_me            TEXT NOT NULL,
     living_space        VARCHAR(20) NOT NULL,
     has_yard            BOOLEAN NOT NULL,
-    activity_level      VARCHAR(255) NOT NULL,
-    time_alone          VARCHAR(255) NOT NULL,
+    activity_level      VARCHAR(20) NOT NULL,
+    time_alone          VARCHAR(20) NOT NULL,
     children_at_home    VARCHAR(20) NOT NULL,
     other_pets          VARCHAR(20) NOT NULL,
-    experience_level    VARCHAR(255) NOT NULL,
+    experience_level    VARCHAR(20) NOT NULL,
     date_created        TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(),
     date_updated        TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(),
-    
+
     CONSTRAINT pk_adopter_profile PRIMARY KEY (id),
     CONSTRAINT fk_adopter_profile_app_user FOREIGN KEY (app_user_id) REFERENCES matching.app_user(id),
     CONSTRAINT uq_adopter_profile_app_user UNIQUE (app_user_id),
