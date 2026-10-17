@@ -111,3 +111,24 @@ CREATE TABLE IF NOT EXISTS matching.dog_profile (
     CONSTRAINT ck_dog_profile_good_with_dogs CHECK (good_with_dogs IN ('yes', 'no', 'unknown')),
     CONSTRAINT ck_dog_profile_adoption_status CHECK (adoption_status IN ('available', 'pending', 'adopted'))
 );
+
+CREATE TABLE IF NOT EXISTS matching.dog_ideal_home (
+    id                      BIGINT GENERATED ALWAYS AS IDENTITY,
+    app_user_id             BIGINT NOT NULL,
+    needs_yard              VARCHAR(20) NOT NULL,
+    needs_experienced_owner VARCHAR(20) NOT NULL,
+    max_time_alone          VARCHAR(20) NOT NULL,
+    no_small_kids           VARCHAR(20) NOT NULL,
+    only_pet                VARCHAR(20) NOT NULL,
+    date_created            TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(),
+    date_updated            TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(),
+
+    CONSTRAINT pk_dog_ideal_home PRIMARY KEY (id),
+    CONSTRAINT fk_dog_ideal_home_app_user FOREIGN KEY (app_user_id) REFERENCES matching.app_user(id),
+    CONSTRAINT uq_dog_ideal_home_app_user UNIQUE (app_user_id),
+    CONSTRAINT ck_dog_ideal_home_needs_yard CHECK (needs_yard IN ('true', 'false', 'unknown')),
+    CONSTRAINT ck_dog_ideal_home_needs_experienced_owner CHECK (needs_experienced_owner IN ('true', 'false', 'unknown')),
+    CONSTRAINT ck_dog_ideal_home_max_time_alone CHECK (max_time_alone IN ('short', 'medium', 'long', 'unknown')),
+    CONSTRAINT ck_dog_ideal_home_no_small_kids CHECK (no_small_kids IN ('yes', 'no', 'unknown')),
+    CONSTRAINT ck_dog_ideal_home_only_pet CHECK (only_pet IN ('yes', 'no', 'unknown'))
+);
