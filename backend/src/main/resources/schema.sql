@@ -20,7 +20,8 @@ CREATE TABLE IF NOT EXISTS matching.app_user (
 
     CONSTRAINT pk_app_user PRIMARY KEY (id),
     CONSTRAINT uq_app_user_email UNIQUE (email),
-    CONSTRAINT ck_app_user_role CHECK (role IN ('adopter', 'dog'))
+    CONSTRAINT ck_app_user_role CHECK (role IN ('adopter', 'dog')),
+    CONSTRAINT ck_app_user_country CHECK (country IN ('Austria', 'Belgium', 'Bulgaria', 'Croatia', 'Cyprus', 'Czechia', 'Denmark', 'Estonia', 'Finland', 'France', 'Germany', 'Greece', 'Hungary', 'Ireland', 'Italy', 'Latvia', 'Lithuania', 'Luxembourg', 'Malta', 'Netherlands', 'Poland', 'Portugal', 'Romania', 'Slovakia', 'Slovenia', 'Spain', 'Sweden'))
 );
 
 CREATE TABLE IF NOT EXISTS matching.adopter_profile (
