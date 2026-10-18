@@ -30,7 +30,9 @@ export default function RegisterPage() {
 
     // Check the form before asking the backend.
     const errors: Record<string, string> = {};
-    if (!name.trim()) errors.name = "Please enter your name";
+    if (!name.trim()) {
+      errors.name = role === "dog" ? "Please enter the dog's name" : "Please enter your name";
+    }
     if (!email.trim()) errors.email = "Please enter your email";
     if (password.length < 8) {
       errors.password = "Password must be at least 8 characters";
@@ -67,7 +69,9 @@ export default function RegisterPage() {
 
         <form onSubmit={handleSubmit} noValidate className="space-y-4">
           <div className="space-y-2">
-            <Label htmlFor="name">Name</Label>
+            <Label htmlFor="name">
+              {role === "dog" ? "Dog's name" : "Your name"}
+            </Label>
             <Input
               id="name"
               autoComplete="name"
