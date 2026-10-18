@@ -1,0 +1,49 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useAuth } from "@/components/auth-provider";
+import { Button, buttonVariants } from "@/components/ui/button";
+
+export function Header() {
+  const { user, loading, logout } = useAuth();
+  const router = useRouter();
+
+  async function handleLogout() {
+    await logout();
+    router.push("/login");
+  }
+
+  return (
+    <header className="border-b bg-background">
+      <div className="mx-auto flex w-full max-w-5xl items-center justify-between gap-4 px-4 py-3">
+        <Link href="/" className="text-lg font-bold">
+          Match-Me
+        </Link>
+
+        <nav className="flex items-center gap-2">
+          {loading ? null : user ? (
+            <>
+              <span className="hidden text-sm sm:inline">{user.name}</span>
+              <Button variant="outline" onClick={handleLogout}>
+                Log out
+              </Button>
+            </>
+          ) : (
+            <>
+              <Link
+                href="/login"
+                className={buttonVariants({ variant: "ghost" })}
+              >
+                Log in
+              </Link>
+              <Link href="/register" className={buttonVariants()}>
+                Register
+              </Link>
+            </>
+          )}
+        </nav>
+      </div>
+    </header>
+  );
+}
