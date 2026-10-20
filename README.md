@@ -38,22 +38,16 @@ You need: Git, Java 21, Node.js 24 LTS and Docker Desktop.
    docker compose ps
 ```
 
-   Wait until the database shows `healthy`. It runs on port **5433** (not the default 5432), so it doesn't clash with a local PostgreSQL.
-
-    **Apple Silicon Macs (M1 and newer):** If `docker compose up -d` fails with "no matching manifest for linux/arm64/v8", run this once in the same terminal first, then run the compose command again:
-
-```bash
-   export DOCKER_DEFAULT_PLATFORM=linux/amd64
-```
+   Wait until the database shows `healthy`. It runs on port **5433** (not the default 5432), so it doesn't clash with a local PostgreSQL. On Apple Silicon Macs (M1 and newer), the database runs in emulation, so the first start may take a bit longer.
 
 5. Start the backend in a new terminal:
 
 ```bash
    cd backend
-   sh mvnw spring-boot:run        # Windows: .\mvnw.cmd spring-boot:run
+   ./mvnw spring-boot:run        # Windows: .\mvnw.cmd spring-boot:run
 ```
 
-   We use `sh mvnw` because `./mvnw` can fail with "permission denied" on some systems. The backend runs on http://localhost:8080. On first start it creates the `matching` schema and tables.
+   The backend runs on http://localhost:8080. On first start it creates the `matching` schema and tables.
 
 6. Start the frontend in another terminal:
 
