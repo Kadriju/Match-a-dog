@@ -3,12 +3,16 @@ package com.matchme.service;
 import com.matchme.dto.AdopterBioResponse;
 import com.matchme.dto.BioRequest;
 import com.matchme.dto.BioResponse;
+import com.matchme.dto.DogBioResponse;
 import com.matchme.dto.Preferences;
 import com.matchme.entity.AdopterCountry;
 import com.matchme.entity.AdopterPreference;
 import com.matchme.entity.AdopterProfile;
 import com.matchme.entity.AppUser;
+import com.matchme.entity.DogIdealHome;
+import com.matchme.entity.DogProfile;
 import com.matchme.enums.ActivityLevel;
+import com.matchme.enums.AdoptionStatus;
 import com.matchme.enums.AgeGroup;
 import com.matchme.enums.ChildrenAtHome;
 import com.matchme.enums.Country;
@@ -16,14 +20,20 @@ import com.matchme.enums.EnergyLevel;
 import com.matchme.enums.ExperienceLevel;
 import com.matchme.enums.LivingSpace;
 import com.matchme.enums.OtherPets;
+import com.matchme.enums.Sex;
 import com.matchme.enums.Size;
+import com.matchme.enums.Temperament;
 import com.matchme.enums.TimeAlone;
+import com.matchme.enums.TrueFalseUnknown;
+import com.matchme.enums.YesNoUnknown;
 import com.matchme.exception.NotFoundException;
 import com.matchme.exception.ValidationException;
 import com.matchme.repository.AdopterCountryRepository;
 import com.matchme.repository.AdopterPreferenceRepository;
 import com.matchme.repository.AdopterProfileRepository;
 import com.matchme.repository.AppUserRepository;
+import com.matchme.repository.DogIdealHomeRepository;
+import com.matchme.repository.DogProfileRepository;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -38,6 +48,7 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class BioService {
 
+    // adopter values ("unknown" is only for dogs)
     private static final Set<String> LIVING_SPACE = values(LivingSpace.values(), LivingSpace::getValue);
     private static final Set<String> ACTIVITY_LEVEL = values(ActivityLevel.values(), ActivityLevel::getValue);
     private static final Set<String> TIME_ALONE = values(TimeAlone.values(), TimeAlone::getValue, "unknown");
@@ -49,18 +60,32 @@ public class BioService {
     private static final Set<String> ENERGY_LEVEL = values(EnergyLevel.values(), EnergyLevel::getValue, "unknown");
     private static final Set<String> COUNTRY = values(Country.values(), Country::getValue);
 
+    // dog values ("unknown" is allowed)
+    private static final Set<String> SEX = values(Sex.values(), Sex::getValue);
+    private static final Set<String> DOG_ENERGY_LEVEL = values(EnergyLevel.values(), EnergyLevel::getValue);
+    private static final Set<String> TEMPERAMENT = values(Temperament.values(), Temperament::getValue);
+    private static final Set<String> YES_NO_UNKNOWN = values(YesNoUnknown.values(), YesNoUnknown::getValue);
+    private static final Set<String> TRUE_FALSE_UNKNOWN = values(TrueFalseUnknown.values(), TrueFalseUnknown::getValue);
+    private static final Set<String> DOG_TIME_ALONE = values(TimeAlone.values(), TimeAlone::getValue);
+    private static final Set<String> ADOPTION_STATUS = values(AdoptionStatus.values(), AdoptionStatus::getValue);
+
     private final AppUserRepository users;
     private final AdopterProfileRepository adopterProfiles;
     private final AdopterPreferenceRepository adopterPreferences;
     private final AdopterCountryRepository adopterCountries;
+    private final DogProfileRepository dogProfiles;
+    private final DogIdealHomeRepository dogIdealHomes;
 
     public BioService(AppUserRepository users, AdopterProfileRepository adopterProfiles,
                       AdopterPreferenceRepository adopterPreferences,
-                      AdopterCountryRepository adopterCountries) {
+                      AdopterCountryRepository adopterCountries,
+                      DogProfileRepository dogProfiles, DogIdealHomeRepository dogIdealHomes) {
         this.users = users;
         this.adopterProfiles = adopterProfiles;
         this.adopterPreferences = adopterPreferences;
         this.adopterCountries = adopterCountries;
+        this.dogProfiles = dogProfiles;
+        this.dogIdealHomes = dogIdealHomes;
     }
 
     @Transactional(readOnly = true)
@@ -72,19 +97,19 @@ public class BioService {
     @Transactional
     public BioResponse updateBio(Long id, BioRequest request) {
         AppUser user = users.findById(id).orElseThrow(NotFoundException::new);
-        if (!"adopter".equals(user.getRole())) {
-            throw new UnsupportedOperationException("Dog bio comes in the next step");
+        if ("adopter".equals(user.getRole())) {
+            saveAdopterBio(user, request);
+        } else {
+            saveDogBio(user, request);
         }
-        saveAdopterBio(user, request);
         return buildBio(user);
     }
 
     private BioResponse buildBio(AppUser user) {
-        if (!"adopter".equals(user.getRole())) {
-            throw new UnsupportedOperationException("Dog bio comes in the next step");
-        }
-        return adopterBio(user);
+        return "adopter".equals(user.getRole()) ? adopterBio(user) : dogBio(user);
     }
+
+    //  Adopter
 
     private AdopterBioResponse adopterBio(AppUser user) {
         Long id = user.getId();
@@ -177,6 +202,89 @@ public class BioService {
             adopterCountries.save(ac);
         }
     }
+
+    //  Dog
+
+    private DogBioResponse dogBio(AppUser user) {
+        Long id = user.getId();
+        DogProfile dog = dogProfiles.findByAppUserId(id).orElseGet(DogProfile::new);
+        DogIdealHome home = dogIdealHomes.findByAppUserId(id).orElseGet(DogIdealHome::new);
+
+        DogBioResponse.IdealHome idealHome = new DogBioResponse.IdealHome(
+                home.getNeedsYard(), home.getNeedsExperiencedOwner(), home.getMaxTimeAlone(),
+                home.getNoSmallKids(), home.getOnlyPet());
+
+        return new DogBioResponse(id, user.getRole(),
+                dog.getSize(), dog.getAge(), dog.getSex(), dog.getBreed(), dog.getEnergyLevel(),
+                dog.getTemperament(), dog.getGoodWithKids(), dog.getGoodWithCats(),
+                dog.getGoodWithDogs(), dog.getAdoptionStatus(), idealHome);
+    }
+
+    private void saveDogBio(AppUser user, BioRequest r) {
+        Long id = user.getId();
+        Map<String, String> errors = new LinkedHashMap<>();
+
+        checkOne(errors, "size", r.size(), SIZE);
+        if (r.age() == null || r.age() < 0) {
+            errors.put("age", "Must be a whole number from 0");
+        }
+        checkOne(errors, "sex", r.sex(), SEX);
+        if (r.breed() == null || r.breed().isBlank() || r.breed().trim().length() > 50) {
+            errors.put("breed", "Required, at most 50 characters");
+        }
+        checkOne(errors, "energyLevel", r.energyLevel(), DOG_ENERGY_LEVEL);
+        checkOne(errors, "temperament", r.temperament(), TEMPERAMENT);
+        checkOne(errors, "goodWithKids", r.goodWithKids(), YES_NO_UNKNOWN);
+        checkOne(errors, "goodWithCats", r.goodWithCats(), YES_NO_UNKNOWN);
+        checkOne(errors, "goodWithDogs", r.goodWithDogs(), YES_NO_UNKNOWN);
+        checkOne(errors, "adoptionStatus", r.adoptionStatus(), ADOPTION_STATUS);
+
+        BioRequest.IdealHome ih = r.idealHome();
+        if (ih == null) {
+            errors.put("idealHome", "Required");
+        } else {
+            checkOne(errors, "idealHome.needsYard", ih.needsYard(), TRUE_FALSE_UNKNOWN);
+            checkOne(errors, "idealHome.needsExperiencedOwner", ih.needsExperiencedOwner(), TRUE_FALSE_UNKNOWN);
+            checkOne(errors, "idealHome.maxTimeAlone", ih.maxTimeAlone(), DOG_TIME_ALONE);
+            checkOne(errors, "idealHome.noSmallKids", ih.noSmallKids(), YES_NO_UNKNOWN);
+            checkOne(errors, "idealHome.onlyPet", ih.onlyPet(), YES_NO_UNKNOWN);
+        }
+
+        if (!errors.isEmpty()) {
+            throw new ValidationException(errors);
+        }
+
+        DogProfile dog = dogProfiles.findByAppUserId(id).orElseGet(() -> {
+            DogProfile p = new DogProfile();
+            p.setAppUserId(id);
+            return p;
+        });
+        dog.setSize(r.size());
+        dog.setAge(r.age());
+        dog.setSex(r.sex());
+        dog.setBreed(r.breed().trim());
+        dog.setEnergyLevel(r.energyLevel());
+        dog.setTemperament(r.temperament());
+        dog.setGoodWithKids(r.goodWithKids());
+        dog.setGoodWithCats(r.goodWithCats());
+        dog.setGoodWithDogs(r.goodWithDogs());
+        dog.setAdoptionStatus(r.adoptionStatus());
+        dogProfiles.save(dog);
+
+        DogIdealHome home = dogIdealHomes.findByAppUserId(id).orElseGet(() -> {
+            DogIdealHome h = new DogIdealHome();
+            h.setAppUserId(id);
+            return h;
+        });
+        home.setNeedsYard(ih.needsYard());
+        home.setNeedsExperiencedOwner(ih.needsExperiencedOwner());
+        home.setMaxTimeAlone(ih.maxTimeAlone());
+        home.setNoSmallKids(ih.noSmallKids());
+        home.setOnlyPet(ih.onlyPet());
+        dogIdealHomes.save(home);
+    }
+
+    //  Helpers
 
     private static void checkOne(Map<String, String> errors, String field, String value, Set<String> allowed) {
         if (value == null || !allowed.contains(value)) {
