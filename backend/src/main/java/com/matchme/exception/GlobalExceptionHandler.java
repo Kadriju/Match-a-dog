@@ -21,6 +21,12 @@ public class GlobalExceptionHandler {
                 .body(new ApiError(400, "Validation failed", fieldErrors));
     }
 
+    @ExceptionHandler(ValidationException.class)
+    public ResponseEntity<ApiError> handleCustomValidation(ValidationException ex) {
+        return ResponseEntity.badRequest()
+                .body(new ApiError(400, ex.getMessage(), ex.getFieldErrors()));
+    }
+
     @ExceptionHandler(EmailAlreadyUsedException.class)
     public ResponseEntity<ApiError> handleEmailUsed(EmailAlreadyUsedException ex) {
         return ResponseEntity.status(HttpStatus.CONFLICT)

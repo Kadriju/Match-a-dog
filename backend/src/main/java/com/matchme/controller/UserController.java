@@ -1,8 +1,11 @@
 package com.matchme.controller;
 
 import com.matchme.dto.MeResponse;
+import com.matchme.dto.ProfileResponse;
 import com.matchme.dto.UpdateMeRequest;
+import com.matchme.dto.UpdateProfileRequest;
 import com.matchme.dto.UserResponse;
+import com.matchme.service.ProfileService;
 import com.matchme.service.UserService;
 import jakarta.validation.Valid;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -17,9 +20,11 @@ import org.springframework.web.bind.annotation.RestController;
 public class UserController {
 
     private final UserService userService;
+    private final ProfileService profileService;
 
-    public UserController(UserService userService) {
+    public UserController(UserService userService, ProfileService profileService) {
         this.userService = userService;
+        this.profileService = profileService;
     }
 
     @GetMapping("/me")
@@ -32,8 +37,24 @@ public class UserController {
         return userService.updateMe(Long.valueOf(jwt.getSubject()), request);
     }
 
+    @GetMapping("/me/profile")
+    public ProfileResponse getMyProfile(@AuthenticationPrincipal Jwt jwt) {
+        return profileService.getProfile(Long.valueOf(jwt.getSubject()));
+    }
+
+    @PutMapping("/me/profile")
+    public ProfileResponse updateMyProfile(@AuthenticationPrincipal Jwt jwt,
+                                           @Valid @RequestBody UpdateProfileRequest request) {
+        return profileService.updateProfile(Long.valueOf(jwt.getSubject()), request);
+    }
+
     @GetMapping("/users/{id}")
     public UserResponse getUser(@PathVariable Long id) {
         return userService.getUser(id);
+    }
+
+    @GetMapping("/users/{id}/profile")
+    public ProfileResponse getUserProfile(@PathVariable Long id) {
+        return profileService.getProfile(id);
     }
 }
