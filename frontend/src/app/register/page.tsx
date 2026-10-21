@@ -23,25 +23,31 @@ export default function RegisterPage() {
   const [formError, setFormError] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
+   // Regex to check valid email format
+  const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[a-zA-Z]{2,}$/;
+
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setFieldErrors({});
     setFormError("");
 
-    // Check the form before asking the backend.
     const errors: Record<string, string> = {};
-    if (!name.trim()) {
-      errors.name = role === "dog" ? "Please enter the dog's name" : "Please enter your name";
-    }
-    if (!email.trim()) errors.email = "Please enter your email";
-    if (password.length < 8) {
-      errors.password = "Password must be at least 8 characters";
-    }
-    if (Object.keys(errors).length > 0) {
-      setFieldErrors(errors);
-      return;
-    }
 
+    // E-mail checks
+    if (!email.trim()) {
+    errors.email = "Please enter your email";
+  } else if (!EMAIL_REGEX.test(email.trim())) {
+    errors.email = "Please enter a valid email address (e.g. name@example.com)";
+  }
+
+  // Password checks
+   if (password.length < 8) {
+    errors.password = "Password must be at least 8 characters";
+  }
+  if (Object.keys(errors).length > 0) {
+    setFieldErrors(errors);
+    return; // Stops here and shows the error in red under the email field!
+  }
     setSubmitting(true);
     try {
       await register({ name: name.trim(), email: email.trim(), password, role });
@@ -69,9 +75,7 @@ export default function RegisterPage() {
 
         <form onSubmit={handleSubmit} noValidate className="space-y-4">
           <div className="space-y-2">
-            <Label htmlFor="name">
-              {role === "dog" ? "Dog's name" : "Your name"}
-            </Label>
+            <Label htmlFor="name">Name</Label>
             <Input
               id="name"
               autoComplete="name"
