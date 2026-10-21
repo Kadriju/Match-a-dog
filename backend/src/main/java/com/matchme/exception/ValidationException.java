@@ -11,6 +11,11 @@ public class ValidationException extends RuntimeException {
         this.fieldErrors = Map.of(field, message);
     }
 
+    public ValidationException(Map<String, String> fieldErrors) {
+        super("Validation failed");
+        this.fieldErrors = fieldErrors;
+    }
+
     public Map<String, String> getFieldErrors() {
         return fieldErrors;
     }
