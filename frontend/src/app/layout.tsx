@@ -36,7 +36,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={cn("h-full antialiased", poppins.variable, kalam.variable)}
     >
       <body className="min-h-full flex flex-col bg-background text-foreground font-sans">
-         <AuthProvider>
+        <AuthProvider>
           <Header />
           <div className="flex flex-1 flex-col">{children}</div>
         </AuthProvider>
