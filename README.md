@@ -38,7 +38,7 @@ You need: Git, Java 21, Node.js 24 LTS and Docker Desktop.
    docker compose ps
 ```
 
-   Wait until the database shows `healthy`. It runs on port **5433** (not the default 5432), so it doesn't clash with a local PostgreSQL.
+   Wait until the database shows `healthy`. It runs on port **5433** (not the default 5432), so it doesn't clash with a local PostgreSQL. On Apple Silicon Macs (M1 and newer), the database runs in emulation, so the first start may take a bit longer.
 
 5. Start the backend in a new terminal:
 
