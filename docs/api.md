@@ -28,15 +28,15 @@ Our conventions:
 
 | Method | Path | Returns | Issue | Status |
 | --- | --- | --- | --- | --- |
-| POST | `/auth/register` | `{ id }` | #2 | proposed |
-| POST | `/auth/login` | nothing (sets the cookie) | #2 | proposed |
-| POST | `/auth/logout` | nothing (clears the cookie) | #2 | proposed |
-| GET, PUT | `/me` | the logged-in user | #3 | proposed |
-| GET, PUT | `/me/profile` | "about me" data | #3 | proposed |
-| GET, PUT | `/me/bio` | data used for matching | #3 | proposed |
-| GET | `/users/{id}` | id, name, picture link | #3 | proposed |
-| GET | `/users/{id}/profile` | id + "about me" data | #3 | proposed |
-| GET | `/users/{id}/bio` | id + data used for matching | #3 | proposed |
+| POST | `/auth/register` | `{ id }` | #2 | done |
+| POST | `/auth/login` | nothing (sets the cookie) | #2 | done |
+| POST | `/auth/logout` | nothing (clears the cookie) | #2 | done |
+| GET, PUT | `/me` | the logged-in user | #3 | done |
+| GET, PUT | `/me/profile` | "about me" data | #3 | done |
+| GET, PUT | `/me/bio` | data used for matching | #3 | done |
+| GET | `/users/{id}` | id, name, picture link | #3 | done |
+| GET | `/users/{id}/profile` | id + "about me" data | #3 | done |
+| GET | `/users/{id}/bio` | id + data used for matching | #3 | done |
 | GET | `/recommendations` | max 10 ids, best first | week 2 | planned |
 | GET | `/connections` | ids of connected users | week 3 | planned |
 

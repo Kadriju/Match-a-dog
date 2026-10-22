@@ -24,21 +24,21 @@ public class AdopterPreference {
     private Long appUserId;
 
     @JdbcTypeCode(SqlTypes.ARRAY)
-    @Column(name = "wanted_size", nullable = false, length = 20)
+    @Column(name = "wanted_size", length = 20)
     private String[] wantedSize;
 
     @JdbcTypeCode(SqlTypes.ARRAY)
-    @Column(name = "wanted_age_group", nullable = false, length = 20)
+    @Column(name = "wanted_age_group", length = 20)
     private String[] wantedAgeGroup;
 
     @JdbcTypeCode(SqlTypes.ARRAY)
-    @Column(name = "wanted_energy_level", nullable = false, length = 20)
+    @Column(name = "wanted_energy_level", length = 20)
     private String[] wantedEnergyLevel;
 
-    @Column(name = "wanted_good_with_cats", nullable = false)
+    @Column(name = "wanted_good_with_cats")
     private Boolean wantedGoodWithCats;
 
-    @Column(name = "wanted_good_with_kids", nullable = false)
+    @Column(name = "wanted_good_with_kids")
     private Boolean wantedGoodWithKids;
 
     @CreationTimestamp
