@@ -24,37 +24,37 @@ public class DogProfile {
     @Column(name = "platform_dog_id")
     private Long platformDogId;
 
-    @Column(name = "about_me", nullable = false)
+    @Column(name = "about_me")
     private String aboutMe;
 
-    @Column(name = "size", nullable = false)
+    @Column(name = "size")
     private String size;
 
-    @Column(name = "age", nullable = false)
+    @Column(name = "age")
     private Integer age;
 
-    @Column(name = "sex", nullable = false)
+    @Column(name = "sex")
     private String sex;
 
-    @Column(name = "breed", nullable = false)
+    @Column(name = "breed")
     private String breed;
 
-    @Column(name = "energy_level", nullable = false)
+    @Column(name = "energy_level")
     private String energyLevel;
 
-    @Column(name = "temperament", nullable = false)
+    @Column(name = "temperament")
     private String temperament;
 
-    @Column(name = "good_with_kids", nullable = false)
+    @Column(name = "good_with_kids")
     private String goodWithKids;
 
-    @Column(name = "good_with_cats", nullable = false)
+    @Column(name = "good_with_cats")
     private String goodWithCats;
 
-    @Column(name = "good_with_dogs", nullable = false)
+    @Column(name = "good_with_dogs")
     private String goodWithDogs;
 
-    @Column(name = "adoption_status", nullable = false)
+    @Column(name = "adoption_status")
     private String adoptionStatus;
 
     @CreationTimestamp
