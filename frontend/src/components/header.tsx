@@ -25,6 +25,12 @@ export function Header() {
           {loading ? null : user ? (
             <>
               <span className="hidden text-sm sm:inline">{user.name}</span>
+              <Link
+                href="/profile"
+                className={buttonVariants({ variant: "ghost" })}
+              >
+                My profile
+              </Link>
               <Button variant="outline" onClick={handleLogout}>
                 Log out
               </Button>
