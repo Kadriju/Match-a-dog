@@ -21,28 +21,28 @@ public class AdopterProfile {
     @Column(name = "app_user_id", nullable = false)
     private Long appUserId;
 
-    @Column(name = "about_me", nullable = false)
+    @Column(name = "about_me")
     private String aboutMe;
 
-    @Column(name = "living_space", nullable = false)
+    @Column(name = "living_space")
     private String livingSpace;
 
-    @Column(name = "has_yard", nullable = false)
+    @Column(name = "has_yard")
     private Boolean hasYard;
 
-    @Column(name = "activity_level", nullable = false)
+    @Column(name = "activity_level")
     private String activityLevel;
 
-    @Column(name = "time_alone", nullable = false)
+    @Column(name = "time_alone")
     private String timeAlone;
 
-    @Column(name = "children_at_home", nullable = false)
+    @Column(name = "children_at_home")
     private String childrenAtHome;
 
-    @Column(name = "other_pets", nullable = false)
+    @Column(name = "other_pets")
     private String otherPets;
 
-    @Column(name = "experience_level", nullable = false)
+    @Column(name = "experience_level")
     private String experienceLevel;
 
     @CreationTimestamp

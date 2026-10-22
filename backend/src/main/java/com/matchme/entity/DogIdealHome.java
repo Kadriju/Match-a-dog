@@ -21,19 +21,19 @@ public class DogIdealHome {
     @Column(name = "app_user_id", nullable = false)
     private Long appUserId;
 
-    @Column(name = "needs_yard", nullable = false)
+    @Column(name = "needs_yard")
     private String needsYard;
 
-    @Column(name = "needs_experienced_owner", nullable = false)
+    @Column(name = "needs_experienced_owner")
     private String needsExperiencedOwner;
 
-    @Column(name = "max_time_alone", nullable = false)
+    @Column(name = "max_time_alone")
     private String maxTimeAlone;
 
-    @Column(name = "no_small_kids", nullable = false)
+    @Column(name = "no_small_kids")
     private String noSmallKids;
 
-    @Column(name = "only_pet", nullable = false)
+    @Column(name = "only_pet")
     private String onlyPet;
 
     @CreationTimestamp
