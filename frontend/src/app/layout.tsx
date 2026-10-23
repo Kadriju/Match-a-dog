@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { Poppins, Kalam } from "next/font/google";
 import "./globals.css";
 import { cn } from "@/lib/utils";
+import { AuthProvider } from "@/components/auth-provider";
+import { Header } from "@/components/header";
 
 // Same fonts as the dog adoption platform
 const poppins = Poppins({
@@ -34,7 +36,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={cn("h-full antialiased", poppins.variable, kalam.variable)}
     >
       <body className="min-h-full flex flex-col bg-background text-foreground font-sans">
-        {children}
+        <AuthProvider>
+          <Header />
+          <div className="flex flex-1 flex-col">{children}</div>
+        </AuthProvider>
       </body>
     </html>
   );
