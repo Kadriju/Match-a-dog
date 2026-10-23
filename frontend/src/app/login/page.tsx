@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ApiError, login } from "@/lib/api";
+import { EMAIL_REGEX } from "@/lib/validation";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -20,9 +21,6 @@ export default function LoginPage() {
   const [formError, setFormError] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
-  // Regex to check valid email format
-  const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[a-zA-Z]{2,}$/;
-
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setFieldErrors({});
@@ -30,21 +28,22 @@ export default function LoginPage() {
 
     const errors: Record<string, string> = {};
 
-    // E-mail checks
+    // Email checks
     if (!email.trim()) {
-    errors.email = "Please enter your email";
-  } else if (!EMAIL_REGEX.test(email.trim())) {
-    errors.email = "Please enter a valid email address (e.g. name@example.com)";
-  }
+      errors.email = "Please enter your email";
+    } else if (!EMAIL_REGEX.test(email.trim())) {
+      errors.email = "Please enter a valid email address (e.g. name@example.com)";
+    }
 
-  // Password checks
-   if (password.length < 8) {
-    errors.password = "Password must be at least 8 characters";
-  }
-  if (Object.keys(errors).length > 0) {
-    setFieldErrors(errors);
-    return; // Stops here and shows the error in red under the email field!
-  }
+    // Password check: only that it is not empty. The backend says if it is wrong.
+    if (!password) {
+      errors.password = "Please enter your password";
+    }
+
+    if (Object.keys(errors).length > 0) {
+      setFieldErrors(errors);
+      return; // Stop here and show the errors
+    }
 
     setSubmitting(true);
     try {

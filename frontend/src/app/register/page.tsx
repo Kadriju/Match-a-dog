@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ApiError, login, register } from "@/lib/api";
+import { EMAIL_REGEX } from "@/lib/validation";
 import type { Role } from "@/types/auth";
 
 export default function RegisterPage() {
@@ -23,9 +24,6 @@ export default function RegisterPage() {
   const [formError, setFormError] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
-   // Regex to check valid email format
-  const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[a-zA-Z]{2,}$/;
-
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setFieldErrors({});
@@ -33,21 +31,29 @@ export default function RegisterPage() {
 
     const errors: Record<string, string> = {};
 
-    // E-mail checks
-    if (!email.trim()) {
-    errors.email = "Please enter your email";
-  } else if (!EMAIL_REGEX.test(email.trim())) {
-    errors.email = "Please enter a valid email address (e.g. name@example.com)";
-  }
+    // Name check
+    if (!name.trim()) {
+      errors.name =
+        role === "dog" ? "Please enter your dog's name" : "Please enter your name";
+    }
 
-  // Password checks
-   if (password.length < 8) {
-    errors.password = "Password must be at least 8 characters";
-  }
-  if (Object.keys(errors).length > 0) {
-    setFieldErrors(errors);
-    return; // Stops here and shows the error in red under the email field!
-  }
+    // Email checks
+    if (!email.trim()) {
+      errors.email = "Please enter your email";
+    } else if (!EMAIL_REGEX.test(email.trim())) {
+      errors.email = "Please enter a valid email address (e.g. name@example.com)";
+    }
+
+    // Password check
+    if (password.length < 8) {
+      errors.password = "Password must be at least 8 characters";
+    }
+
+    if (Object.keys(errors).length > 0) {
+      setFieldErrors(errors);
+      return; // Stop here and show the errors
+    }
+
     setSubmitting(true);
     try {
       await register({ name: name.trim(), email: email.trim(), password, role });
@@ -75,7 +81,9 @@ export default function RegisterPage() {
 
         <form onSubmit={handleSubmit} noValidate className="space-y-4">
           <div className="space-y-2">
-            <Label htmlFor="name">Name</Label>
+            <Label htmlFor="name">
+              {role === "dog" ? "Dog's name" : "Your name"}
+            </Label>
             <Input
               id="name"
               autoComplete="name"
