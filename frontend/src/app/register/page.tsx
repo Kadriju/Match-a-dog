@@ -59,6 +59,11 @@ export default function RegisterPage() {
       await register({ name: name.trim(), email: email.trim(), password, role });
       await login({ email: email.trim(), password });
       await refresh();
+      setName("");
+      setEmail("");
+      setPassword("");
+      setRole("adopter");
+      setFieldErrors({});
       router.push("/");
     } catch (error) {
       if (error instanceof ApiError) {

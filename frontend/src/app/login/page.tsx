@@ -49,6 +49,9 @@ export default function LoginPage() {
     try {
       await login({ email: email.trim(), password });
       await refresh();
+      setEmail("");
+      setPassword("");
+      setFieldErrors({});
       router.push("/");
     } catch (error) {
       if (error instanceof ApiError) {
