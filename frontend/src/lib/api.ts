@@ -9,12 +9,19 @@ import {
   mockLogout,
   mockRegister,
 } from "./mock-api";
+import {
+  mockGetBio,
+  mockGetProfile,
+  mockUpdateBio,
+  mockUpdateProfile,
+} from "./mock-profile-api";
 import type { LoginRequest, Me, RegisterRequest } from "@/types/auth";
+import type { Bio, BioUpdate, Profile, ProfileUpdate } from "@/types/profile";
 
 export { ApiError };
 
-export const API_URL =
-  process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8080";
+// No fallback on purpose: the URL only comes from the env variable.
+export const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "";
 
 const USE_MOCKS = process.env.NEXT_PUBLIC_USE_MOCKS === "true";
 
@@ -26,6 +33,11 @@ type ErrorBody = {
 // One function that every real call uses.
 // credentials: "include" sends the login cookie with each request.
 async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
+  if (!API_URL) {
+    throw new Error(
+      "NEXT_PUBLIC_API_URL is not set. Copy .env.local.example to frontend/.env.local.",
+    );
+  }
   const response = await fetch(`${API_URL}${path}`, {
     ...options,
     credentials: "include",
@@ -76,4 +88,42 @@ export function logout() {
 export function getMe() {
   if (USE_MOCKS) return mockGetMe();
   return request<Me>("/me");
+}
+
+// ---- Profile ("about me") and bio ----
+
+export function getMyProfile(): Promise<Profile> {
+  if (USE_MOCKS) return mockGetProfile();
+  return request<Profile>("/me/profile");
+}
+
+export function updateMyProfile(data: ProfileUpdate): Promise<Profile> {
+  if (USE_MOCKS) return mockUpdateProfile(data);
+  return request<Profile>("/me/profile", {
+    method: "PUT",
+    body: JSON.stringify(data),
+  });
+}
+
+export function getMyBio(): Promise<Bio> {
+  if (USE_MOCKS) return mockGetBio();
+  return request<Bio>("/me/bio");
+}
+
+export function updateMyBio(data: BioUpdate): Promise<Bio> {
+  if (USE_MOCKS) return mockUpdateBio(data);
+  return request<Bio>("/me/bio", {
+    method: "PUT",
+    body: JSON.stringify(data),
+  });
+}
+
+// Turns a failed save into one line of text for the screen,
+// including the field names the backend complained about.
+export function errorText(err: unknown): string {
+  if (!(err instanceof ApiError)) return "Could not save. Try again.";
+  const details = Object.entries(err.fieldErrors ?? {})
+    .map(([field, problem]) => `${field}: ${String(problem)}`)
+    .join("; ");
+  return details ? `${err.message} (${details})` : err.message;
 }

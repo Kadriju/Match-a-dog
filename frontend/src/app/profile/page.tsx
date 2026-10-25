@@ -5,10 +5,9 @@ import { useRouter } from "next/navigation";
 import { AdopterForm } from "@/components/adopter-form";
 import { DogForm } from "@/components/dog-form";
 import { SaveBar, Section, SelectField, TextAreaField, TextField } from "@/components/form-fields";
-import { ApiError } from "@/lib/api-error";
 import {
-  errorText, getMyBio, getMyProfile, getMyRole, updateMyProfile,
-} from "@/lib/profile-api";
+  ApiError, errorText, getMe, getMyBio, getMyProfile, updateMyProfile,
+} from "@/lib/api";
 import type { AdopterBio } from "@/types/adopter";
 import type { Role } from "@/types/auth";
 import type { DogBio } from "@/types/dog";
@@ -25,7 +24,7 @@ export default function ProfilePage() {
   useEffect(() => {
     async function load() {
       try {
-        const role = await getMyRole();
+        const { role } = await getMe();
         const [profile, bio] = await Promise.all([getMyProfile(), getMyBio()]);
         setData({ role, profile, bio });
       } catch (err) {
@@ -39,7 +38,7 @@ export default function ProfilePage() {
     void load();
   }, [router]);
 
-  if (loadError) return <main className="p-6 text-red-700">{loadError}</main>;
+  if (loadError) return <main className="p-6 text-destructive">{loadError}</main>;
   if (!data) return <main className="p-6">Loading…</main>;
 
   return (

@@ -1,43 +1,53 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useId, type ReactNode } from "react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { label } from "@/types/values";
 
-const inputClass =
-  "w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-base text-gray-900 focus:outline-none focus:ring-2 focus:ring-gray-400";
+// Same look as the shadcn Input, for the <select> and <textarea> we use.
+const controlClass =
+  "w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50";
 
 export function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className="space-y-4 rounded-lg border border-gray-200 p-4 sm:p-6">
+    <section className="space-y-4 rounded-xl border bg-card p-4 text-card-foreground shadow-sm sm:p-6">
       <h2 className="text-lg font-semibold">{title}</h2>
       {children}
     </section>
   );
 }
 
-export function Field({ name, children }: { name: string; children: ReactNode }) {
+// A label plus the field it belongs to (linked with the same id).
+export function Field({
+  name, id, children,
+}: {
+  name: string;
+  id: string;
+  children: ReactNode;
+}) {
   return (
-    <div className="space-y-1">
-      <label className="block text-sm font-medium">{name}</label>
+    <div className="space-y-2">
+      <Label htmlFor={id}>{name}</Label>
       {children}
     </div>
   );
 }
 
 export function TextField({
-  name, value, onChange, placeholder,
+  name, value, onChange,
 }: {
   name: string;
   value: string | null;
   onChange: (v: string | null) => void;
-  placeholder?: string;
 }) {
+  const id = useId();
   return (
-    <Field name={name}>
-      <input
-        className={inputClass}
+    <Field name={name} id={id}>
+      <Input
+        id={id}
         value={value ?? ""}
-        placeholder={placeholder}
         onChange={(e) => onChange(e.target.value === "" ? null : e.target.value)}
       />
     </Field>
@@ -45,21 +55,25 @@ export function TextField({
 }
 
 export function NumberField({
-  name, value, onChange,
+  name, value, onChange, hint,
 }: {
   name: string;
   value: number | null;
   onChange: (v: number | null) => void;
+  hint?: string; // small grey text under the field
 }) {
+  const id = useId();
   return (
-    <Field name={name}>
-      <input
+    <Field name={name} id={id}>
+      <Input
+        id={id}
         type="number"
         min={0}
-        className={inputClass}
+        step={1}
         value={value ?? ""}
         onChange={(e) => onChange(e.target.value === "" ? null : Number(e.target.value))}
       />
+      {hint && <p className="text-sm text-muted-foreground">{hint}</p>}
     </Field>
   );
 }
@@ -71,11 +85,13 @@ export function TextAreaField({
   value: string | null;
   onChange: (v: string | null) => void;
 }) {
+  const id = useId();
   return (
-    <Field name={name}>
+    <Field name={name} id={id}>
       <textarea
+        id={id}
         rows={4}
-        className={inputClass}
+        className={controlClass}
         value={value ?? ""}
         onChange={(e) => onChange(e.target.value === "" ? null : e.target.value)}
       />
@@ -93,10 +109,12 @@ export function SelectField<T extends string>({
   labels?: Record<string, string>;
   onChange: (v: T | null) => void;
 }) {
+  const id = useId();
   return (
-    <Field name={name}>
+    <Field name={name} id={id}>
       <select
-        className={inputClass}
+        id={id}
+        className={controlClass}
         value={value ?? ""}
         onChange={(e) => {
           const picked = options.find((o) => o === e.target.value);
@@ -128,16 +146,22 @@ export function CheckboxGroup<T extends string>({
     onChange(values.includes(o) ? values.filter((v) => v !== o) : [...values, o]);
   }
   return (
-    <Field name={name}>
+    <fieldset className="space-y-2">
+      <legend className="text-sm font-medium">{name}</legend>
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
         {options.map((o) => (
           <label key={o} className="flex items-center gap-2 text-sm">
-            <input type="checkbox" checked={values.includes(o)} onChange={() => toggle(o)} />
+            <input
+              type="checkbox"
+              className="accent-primary"
+              checked={values.includes(o)}
+              onChange={() => toggle(o)}
+            />
             {label(o, labels)}
           </label>
         ))}
       </div>
-    </Field>
+    </fieldset>
   );
 }
 
@@ -149,11 +173,18 @@ export function CheckboxField({
   value: boolean | null;
   onChange: (v: boolean) => void;
 }) {
+  const id = useId();
   return (
-    <label className="flex items-center gap-2 text-sm font-medium">
-      <input type="checkbox" checked={value === true} onChange={(e) => onChange(e.target.checked)} />
-      {name}
-    </label>
+    <div className="flex items-center gap-2">
+      <input
+        id={id}
+        type="checkbox"
+        className="accent-primary"
+        checked={value === true}
+        onChange={(e) => onChange(e.target.checked)}
+      />
+      <Label htmlFor={id}>{name}</Label>
+    </div>
   );
 }
 
@@ -165,16 +196,16 @@ export function SaveBar({
   error: string | null;
 }) {
   return (
-    <div className="flex flex-wrap items-center gap-3">
-      <button
-        type="submit"
-        disabled={saving}
-        className="rounded-md bg-gray-900 px-4 py-2 text-white disabled:opacity-50"
-      >
+    <div className="space-y-2">
+      <Button type="submit" disabled={saving}>
         {saving ? "Saving…" : "Save"}
-      </button>
-      {saved && <span className="text-sm text-green-700">Saved ✓</span>}
-      {error && <span className="text-sm text-red-700">{error}</span>}
+      </Button>
+      {saved && <p className="text-sm text-primary">Saved ✓</p>}
+      {error && (
+        <p className="text-sm text-destructive" role="alert">
+          {error}
+        </p>
+      )}
     </div>
   );
 }

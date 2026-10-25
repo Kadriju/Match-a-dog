@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { errorText, updateMyBio } from "@/lib/profile-api";
+import { errorText, updateMyBio } from "@/lib/api";
 import {
   EMPTY_ADOPTER_BIO, type AdopterBio, type AdopterBioUpdate, type AdopterPreferences,
 } from "@/types/adopter";
@@ -16,7 +16,7 @@ import {
 
 // Turns what the backend sent into the form's state. Missing things become empty,
 // and true/false boxes never stay empty (the backend wants true or false).
-function toFormState(b: AdopterBio, ownCountry: Country | null): AdopterBioUpdate {
+function toFormState(b: AdopterBio): AdopterBioUpdate {
   const p = b.preferences ?? EMPTY_ADOPTER_BIO.preferences;
   const countries = b.adoptionCountries ?? [];
   return {
@@ -34,7 +34,7 @@ function toFormState(b: AdopterBio, ownCountry: Country | null): AdopterBioUpdat
       wantedGoodWithCats: p.wantedGoodWithCats ?? false,
       wantedGoodWithKids: p.wantedGoodWithKids ?? false,
     },
-    adoptionCountries: countries.length === 0 && ownCountry ? [ownCountry] : countries,
+    adoptionCountries: countries,
   };
 }
 
@@ -44,10 +44,19 @@ export function AdopterForm({
   initial: AdopterBio;
   ownCountry: Country | null; // the country from "About me"; pre-selected if no country is saved yet
 }) {
-  const [bio, setBio] = useState<AdopterBioUpdate>(() => toFormState(initial, ownCountry));
+  const [bio, setBio] = useState<AdopterBioUpdate>(() => toFormState(initial));
+  // true once the user has ticked or unticked a country themselves
+  const [countriesTouched, setCountriesTouched] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  // While no country is saved and the user hasn't touched the list, show their own
+  // country (from "About me") as ticked. It follows "About me" straight away.
+  const shownCountries: Country[] =
+    bio.adoptionCountries.length === 0 && !countriesTouched && ownCountry
+      ? [ownCountry]
+      : bio.adoptionCountries;
 
   function set<K extends keyof AdopterBioUpdate>(key: K, value: AdopterBioUpdate[K]) {
     setBio((b) => ({ ...b, [key]: value }));
@@ -62,15 +71,16 @@ export function AdopterForm({
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
     setSaved(false);
-    if (bio.adoptionCountries.length === 0) {
+    if (shownCountries.length === 0) {
       setError("Pick at least one country where you want to find a dog.");
       return;
     }
     setError(null);
     setSaving(true);
     try {
-      const result = (await updateMyBio(bio)) as AdopterBio;
-      setBio(toFormState(result, null));
+      const result = (await updateMyBio({ ...bio, adoptionCountries: shownCountries })) as AdopterBio;
+      setBio(toFormState(result));
+      setCountriesTouched(false);
       setSaved(true);
     } catch (err) {
       setError(errorText(err));
@@ -119,8 +129,12 @@ export function AdopterForm({
       </Section>
 
       <Section title="Where can the dog be from?">
-        <CheckboxGroup name="Countries (pick at least one)" values={bio.adoptionCountries}
-          options={COUNTRIES} onChange={(v) => set("adoptionCountries", v)} />
+        <CheckboxGroup name="Countries (pick at least one)" values={shownCountries}
+          options={COUNTRIES}
+          onChange={(v) => {
+            setCountriesTouched(true);
+            set("adoptionCountries", v);
+          }} />
       </Section>
 
       <SaveBar saving={saving} saved={saved} error={error} />

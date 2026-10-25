@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { errorText, updateMyBio } from "@/lib/profile-api";
+import { errorText, updateMyBio } from "@/lib/api";
 import { EMPTY_DOG_BIO, type DogBio, type DogBioUpdate, type DogIdealHome } from "@/types/dog";
 import {
   ADOPTION_STATUSES, DOG_ENERGY_LEVELS, DOG_TIME_ALONE, SEXES, SIZES, TEMPERAMENTS,
@@ -74,7 +74,12 @@ export function DogForm({ initial }: { initial: DogBio }) {
       <Section title="About the dog">
         <div className="grid gap-4 sm:grid-cols-2">
           <TextField name="Breed" value={bio.breed} onChange={(v) => set("breed", v)} />
-          <NumberField name="Age (years)" value={bio.age} onChange={(v) => set("age", v)} />
+          <NumberField
+            name="Age (years)"
+            value={bio.age}
+            onChange={(v) => set("age", v)}
+            hint={bio.age === 0 ? "Under 1 year" : undefined}
+          />
           <SelectField name="Sex" value={bio.sex} options={SEXES}
             onChange={(v) => set("sex", v)} />
           <SelectField name="Size" value={bio.size} options={SIZES}

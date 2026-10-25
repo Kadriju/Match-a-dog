@@ -60,15 +60,15 @@ export type TrueFalseUnknown = (typeof TRUE_FALSE_UNKNOWN)[number];
 // ---- Nice words to show on screen (the stored value stays as above) ----
 
 export const AGE_GROUP_LABELS: Record<string, string> = {
-  "0_1": "Puppy (0–1 years)",
-  "2_5": "Young adult (2–5 years)",
-  "6_plus": "Senior (6+ years)",
+  "0_1": "0–1 years",
+  "2_5": "2–5 years",
+  "6_plus": "6+ years",
 };
 
 export const TIME_ALONE_LABELS: Record<string, string> = {
-  short: "Short (up to 4 hours)",
-  medium: "Medium (4–8 hours)",
-  long: "Long (over 8 hours)",
+  short: "Short (under 4 hours)",
+  medium: "Medium (4–6 hours)",
+  long: "Long (over 6 hours)",
   unknown: "Unknown",
 };
 
