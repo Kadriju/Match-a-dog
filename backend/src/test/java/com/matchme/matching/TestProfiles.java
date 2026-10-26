@@ -2,11 +2,6 @@ package com.matchme.matching;
 
 import java.util.Set;
 
-/**
- * Test profiles from docs/matching-test-cases.md.
- * Each method gives a fresh builder, so a test can change one field and build.
- * Fields the test cases do not list (noSmallKids, onlyPet) are set so they change nothing.
- */
 public final class TestProfiles {
 
     private TestProfiles() {
@@ -64,17 +59,17 @@ public final class TestProfiles {
         }
     }
 
-    /** Adopter Mari: the good adopter. */
+    // Adopter Mari: the good adopter.
     public static AdopterBuilder mari() {
         return new AdopterBuilder();
     }
 
-    /** Dog Cookie: the perfect match for Mari. */
+    // Dog Cookie: the perfect match for Mari.
     public static DogBuilder cookie() {
         return new DogBuilder();
     }
 
-    /** Adopter Liis: first dog, small flat, no yard, young children and a cat. */
+    // Adopter Liis: first dog, small flat, no yard, young children and a cat.
     public static AdopterBuilder liis() {
         AdopterBuilder b = new AdopterBuilder();
         b.id = 2;
@@ -91,7 +86,7 @@ public final class TestProfiles {
         return b;
     }
 
-    /** Dog Rocky: the poor match for Liis. */
+    // Dog Rocky: the poor match for Liis.
     public static DogBuilder rocky() {
         DogBuilder b = new DogBuilder();
         b.id = 11;
@@ -105,6 +100,32 @@ public final class TestProfiles {
         b.needsYard = "true";
         b.needsExperiencedOwner = "true";
         b.maxTimeAlone = "short";
+        b.noSmallKids = "unknown";
+        b.onlyPet = "unknown";
+        return b;
+    }
+
+       // Adopter Taaniel: active, experienced, house with a yard.
+    public static AdopterBuilder taaniel() {
+        AdopterBuilder b = new AdopterBuilder();
+        b.id = 3;
+        b.activityLevel = "high";
+        b.experienceLevel = "experienced";
+        b.wantedSizes = Set.of("large");
+        b.wantedEnergyLevels = Set.of("high");
+        return b;
+    }
+
+    // Dog Bruno: a strong match for Taaniel.
+    public static DogBuilder bruno() {
+        DogBuilder b = new DogBuilder();
+        b.id = 12;
+        b.size = "large";
+        b.age = 4;
+        b.energyLevel = "high";
+        b.temperament = "independent";
+        b.needsYard = "true";
+        b.needsExperiencedOwner = "true";
         b.noSmallKids = "unknown";
         b.onlyPet = "unknown";
         return b;

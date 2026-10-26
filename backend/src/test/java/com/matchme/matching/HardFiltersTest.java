@@ -19,7 +19,7 @@ class HardFiltersTest {
         return HardFilters.passes(adopter.build(), dog.build());
     }
 
-    // ---- age group ----
+    // age group
 
     @Test
     void ageGroupIsWorkedOutFromWholeYears() {
@@ -31,21 +31,21 @@ class HardFiltersTest {
         assertEquals("6_plus", HardFilters.ageGroup(14));
     }
 
-    // ---- case 1: good pair passes ----
+    // case 1: good pair passes
 
     @Test
     void goodPairPasses() {
         assertTrue(passes(mari(), cookie()));
     }
 
-    // ---- case 2: poor pair is stopped by the hard filters ----
+    // case 2: poor pair is stopped by the hard filters
 
     @Test
     void liisAndRockyDoNotPass() {
         assertFalse(passes(liis(), rocky()));
     }
 
-    // ---- case 3: adoption area ----
+    // case 3: adoption area
 
     @Test
     void dogOutsideTheAdoptionAreaDoesNotPass() {
@@ -63,7 +63,7 @@ class HardFiltersTest {
         assertTrue(passes(adopter, dog));
     }
 
-    // ---- case 6: adopted dog ----
+    // case 6: adopted dog
 
     @Test
     void adoptedDogDoesNotPass() {
@@ -79,7 +79,7 @@ class HardFiltersTest {
         assertTrue(passes(mari(), dog));
     }
 
-    // ---- incomplete profiles ----
+    // incomplete profiles
 
     @Test
     void incompleteAdopterDoesNotPass() {
@@ -95,7 +95,7 @@ class HardFiltersTest {
         assertFalse(passes(mari(), dog));
     }
 
-    // ---- the dog's absolute needs: yard ----
+    // the dog's absolute needs: yard
 
     @Test
     void dogThatNeedsAYardDoesNotPassWithoutOne() {
@@ -122,7 +122,7 @@ class HardFiltersTest {
         assertTrue(passes(adopter, dog));
     }
 
-    // ---- the dog's absolute needs: small children ----
+    // the dog's absolute needs: small children
 
     @Test
     void dogThatNeedsNoSmallKidsDoesNotPassWithYoungChildren() {
@@ -152,8 +152,7 @@ class HardFiltersTest {
         assertTrue(passes(adopter, dog));
     }
 
-    // ---- the dog's absolute needs: only pet ----
-
+    // the dog's absolute needs: only pet
     @Test
     void onlyPetDogDoesNotPassWhenAdopterHasOtherPets() {
         DogBuilder dog = cookie();
@@ -179,7 +178,7 @@ class HardFiltersTest {
         assertTrue(passes(adopter, dog));
     }
 
-    // ---- the dog's absolute needs: experienced owner ----
+    // the dog's absolute needs: experienced owner
 
     @Test
     void dogThatNeedsAnExperiencedOwnerDoesNotPassForAFirstDog() {

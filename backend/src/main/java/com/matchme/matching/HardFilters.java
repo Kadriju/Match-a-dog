@@ -15,7 +15,7 @@ public final class HardFilters {
         return "6_plus";
     }
 
-    /** true when the dog passes every hard filter for this adopter. */
+    // true when the dog passes every hard filter for this adopter.
     public static boolean passes(AdopterInput adopter, DogInput dog) {
         // incomplete profiles (either side)
         if (!adopter.complete() || !dog.complete()) {
