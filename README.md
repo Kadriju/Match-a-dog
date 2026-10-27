@@ -69,6 +69,80 @@ TODO: the commands to drop the database and to load 100+ fictitious users (two s
 
 TODO
 
+## How matching works
+
+Matching has three steps: hard filters remove impossible matches, a weighted two-way score ranks the rest, and matches below a minimum score are dropped. At most 10 ids are returned, best first. The engine is plain Java in `com.matchme.matching` (no Spring, no database) and works in both directions: an adopter gets dogs, a dog gets adopters.
+
+### 1. Hard filters (deal-breakers)
+
+A dog is never recommended, however well it scores, if:
+
+- the dog is outside the adopter's adoption countries
+- the dog is `adopted`
+- either profile is incomplete
+- the dog needs a yard and the adopter has none
+- the dog needs no small children and the adopter has young children
+- the dog must be the only pet and the adopter has other pets
+- the dog needs an experienced owner and this is the adopter's first dog
+
+Dismissed users, existing connections and pending requests are also left out. The database knows these, so the engine receives them as a list of ids to exclude.
+
+An `unknown` value never triggers a filter: it never rules a dog out.
+
+### 2. Two-way score (0 to 100)
+
+The final score is the average of two scores, so a good match has to work for both sides.
+
+**Adopter → dog: does the dog fit what the adopter asked for?**
+
+| Part | Weight |
+| --- | --- |
+| Energy level wanted | 3 |
+| Size wanted | 2 |
+| Age group wanted | 2 |
+| Must be good with cats (only if the adopter ticked it) | 1 |
+| Must be good with kids (only if the adopter ticked it) | 1 |
+
+**Dog → adopter: does the adopter fit the dog's ideal home?**
+
+| Part | Weight | How it is scored |
+| --- | --- | --- |
+| Activity level vs. dog's energy | 3 | same level 1, one step apart 0.5, two steps 0 |
+| Alone-time | 3 | adopter away no longer than the dog can cope with 1, one step more 0.3, two steps 0 |
+| Experience | 3 | matters only if the dog needs an experienced owner: experienced 1, some 0.6, first dog 0 |
+| Household (children, cats, dogs at home) | 2 | average of how good the dog is with what is at home; nothing at home is 1 |
+
+**Why these weights.** What decides whether an adoption works (energy vs. activity, alone-time, experience) weighs 3. Size and age weigh 2. Nice-to-haves weigh 1.
+
+**Why alone-time is one-directional.** An adopter who is home more than the dog needs is no problem. An adopter who is away longer than the dog can cope with is, so that is punished harder (0.3) than an energy mismatch (0.5).
+
+**Unknown values.** An `unknown` dog field earns half the points of that part. It is never ruled out and never gets full marks.
+
+
+### 3. Threshold: 60
+
+Matches below 60 are never returned. The idea: a dog may have one weak spot, but not several. Examples from the weights above:
+
+| Pair | Score | Result |
+| --- | --- | --- |
+| Mari and Cookie (everything matches) | 100 | recommended |
+| Same, but the dog is not the wanted size | 88.9 | recommended |
+| Same, but the dog's energy is one step off | 76.5 | recommended |
+| Same, but a dog with an unknown alone-time | 93.2 | recommended, ranked below Cookie |
+| Energy, size and age all differ from what the adopter wants | 54.3 | not recommended |
+| Liis and Rocky (poor pair) | 11.1 | not recommended (and stopped by the hard filters) |
+
+The weights and the threshold are our own choice, not from the assignment. They are constants at the top of `MatchScorer`, so they are easy to change and the unit tests show the effect.
+
+### Tests
+
+```
+cd backend
+.\mvnw.cmd test -Dtest="Matching*Test,HardFiltersTest"
+```
+
+The tests cover every case in `docs/matching-test-cases.md` and every rule the engine has. A good pair to try by hand in an empty system is Mari and Cookie, a poor one is Liis and Rocky.
+
 ### How to test matching
 
 TODO: matches are between an adopter and a dog. Example good pair and poor pair to create in an empty system.
