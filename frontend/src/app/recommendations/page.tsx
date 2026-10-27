@@ -1,0 +1,152 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useEffect, useState, type ReactNode } from "react";
+import { RecommendationCard } from "@/components/recommendation-card";
+import { buttonVariants } from "@/components/ui/button";
+import {
+  ApiError, dismissUser, getMe, getRecommendationIds, getUser, getUserBio,
+} from "@/lib/api";
+import type { Bio } from "@/types/profile";
+import type { UserSummary } from "@/types/user";
+
+type Entry = { user: UserSummary; bio: Bio };
+
+type State =
+  | { status: "loading" }
+  | { status: "error"; message: string }
+  | { status: "incomplete" }
+  | { status: "ready"; entries: Entry[] };
+
+// One recommended user = two calls, put together for one card.
+async function loadEntry(id: number): Promise<Entry> {
+  const [user, bio] = await Promise.all([getUser(id), getUserBio(id)]);
+  return { user, bio };
+}
+
+export default function RecommendationsPage() {
+  const router = useRouter();
+  const [state, setState] = useState<State>({ status: "loading" });
+  const [dismissing, setDismissing] = useState<number | null>(null);
+  const [dismissError, setDismissError] = useState<string | null>(null);
+
+  useEffect(() => {
+    async function load() {
+      try {
+        const me = await getMe();
+        const ids = await getRecommendationIds();
+
+        // An empty list means: profile not complete, or nobody matches.
+        if (ids.length === 0 && !me.profileComplete) {
+          setState({ status: "incomplete" });
+          return;
+        }
+
+        // A user that can't be loaded is skipped, the others still show.
+        const results = await Promise.allSettled(ids.map(loadEntry));
+        const entries = results.flatMap((r) =>
+          r.status === "fulfilled" ? [r.value] : [],
+        );
+        setState({ status: "ready", entries });
+      } catch (err) {
+        if (err instanceof ApiError && err.status === 401) {
+          router.push("/login");
+          return;
+        }
+        setState({
+          status: "error",
+          message: "Could not load your recommendations.",
+        });
+      }
+    }
+    void load();
+  }, [router]);
+
+  async function handleDismiss(id: number) {
+    setDismissing(id);
+    setDismissError(null);
+    try {
+      await dismissUser(id);
+      setState((s) =>
+        s.status === "ready"
+          ? { ...s, entries: s.entries.filter((e) => e.user.id !== id) }
+          : s,
+      );
+    } catch (err) {
+      setDismissError(
+        err instanceof ApiError ? err.message : "Could not dismiss. Try again.",
+      );
+    } finally {
+      setDismissing(null);
+    }
+  }
+
+  if (state.status === "loading") {
+    return (
+      <Shell>
+        <p>Loading…</p>
+      </Shell>
+    );
+  }
+
+  if (state.status === "error") {
+    return (
+      <Shell>
+        <p className="text-destructive" role="alert">
+          {state.message}
+        </p>
+      </Shell>
+    );
+  }
+
+  if (state.status === "incomplete") {
+    return (
+      <Shell>
+        <p>Complete your profile to see your recommendations.</p>
+        <Link href="/profile" className={buttonVariants()}>
+          Go to my profile
+        </Link>
+      </Shell>
+    );
+  }
+
+  if (state.entries.length === 0) {
+    return (
+      <Shell>
+        <p>No recommendations right now. Check back later, more people join all the time.</p>
+      </Shell>
+    );
+  }
+
+  return (
+    <Shell>
+      {dismissError && (
+        <p className="text-sm text-destructive" role="alert">
+          {dismissError}
+        </p>
+      )}
+      <ul className="space-y-4">
+        {state.entries.map(({ user, bio }) => (
+          <li key={user.id}>
+            <RecommendationCard
+              user={user}
+              bio={bio}
+              busy={dismissing === user.id}
+              onDismiss={() => void handleDismiss(user.id)}
+            />
+          </li>
+        ))}
+      </ul>
+    </Shell>
+  );
+}
+
+function Shell({ children }: { children: ReactNode }) {
+  return (
+    <main className="mx-auto max-w-3xl space-y-6 p-4 sm:p-6">
+      <h1 className="text-2xl font-bold">Your recommendations</h1>
+      {children}
+    </main>
+  );
+}
