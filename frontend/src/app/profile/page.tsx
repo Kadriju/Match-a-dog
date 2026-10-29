@@ -4,6 +4,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { AdopterForm } from "@/components/adopter-form";
 import { DogForm } from "@/components/dog-form";
+import { PictureControl } from "@/components/picture-control";
 import { SaveBar, Section, SelectField, TextAreaField, TextField } from "@/components/form-fields";
 import {
   ApiError, errorText, getMe, getMyBio, getMyProfile, updateMyProfile,
@@ -44,6 +45,7 @@ export default function ProfilePage() {
   return (
     <main className="mx-auto max-w-3xl space-y-8 p-4 sm:p-6">
       <h1 className="text-2xl font-bold">My profile</h1>
+      <PictureControl />
       <AboutMe
         initial={data.profile}
         onSaved={(profile) => setData((d) => (d ? { ...d, profile } : d))}
