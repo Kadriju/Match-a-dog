@@ -84,6 +84,17 @@ export async function mockGetMe(): Promise<Me> {
   };
 }
 
+// Used by the fake profile saves: marks the logged-in user as complete or not.
+export function mockSetProfileComplete(done: boolean) {
+  const id = Number(localStorage.getItem(SESSION_KEY));
+  const users = readUsers();
+  const user = users.find((u) => u.id === id);
+  if (user) {
+    user.profileComplete = done;
+    saveUsers(users);
+  }
+}
+
 // ---- Profile picture (fake) ----
 
 function readAsDataUrl(file: File): Promise<string> {
