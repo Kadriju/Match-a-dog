@@ -34,14 +34,14 @@ export default function RecommendationsPage() {
   useEffect(() => {
     async function load() {
       try {
+            // No recommendations until the profile is complete.
         const me = await getMe();
-        const ids = await getRecommendationIds();
-
-        // An empty list means: profile not complete, or nobody matches.
-        if (ids.length === 0 && !me.profileComplete) {
+        if (!me.profileComplete) {
           setState({ status: "incomplete" });
           return;
         }
+
+        const ids = await getRecommendationIds();
 
         // A user that can't be loaded is skipped, the others still show.
         const results = await Promise.allSettled(ids.map(loadEntry));
