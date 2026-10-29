@@ -37,11 +37,6 @@ async function load() {
   return { me, all, key, stored };
 }
 
-export async function mockGetRole() {
-  const me = await mockGetMe();
-  return me.role;
-}
-
 export async function mockGetProfile(): Promise<Profile> {
   await pause();
   return (await load()).stored.profile;
