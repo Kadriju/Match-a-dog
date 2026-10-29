@@ -83,3 +83,44 @@ export async function mockGetMe(): Promise<Me> {
     profileComplete: user.profileComplete,
   };
 }
+
+// ---- Profile picture (fake) ----
+
+function readAsDataUrl(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result));
+    reader.onerror = () => reject(reader.error);
+    reader.readAsDataURL(file);
+  });
+}
+
+function setPicture(pictureUrl: string | null) {
+  const id = Number(localStorage.getItem(SESSION_KEY));
+  const users = readUsers();
+  const user = users.find((u) => u.id === id);
+  if (!user) {
+    throw new ApiError(401, "Not logged in");
+  }
+  user.pictureUrl = pictureUrl;
+  try {
+    saveUsers(users);
+  } catch {
+    // The browser's storage is small; the real backend has no such limit.
+    throw new ApiError(400, "This picture is too big for the sample backend", {
+      file: "Too big for the sample backend, try a smaller picture",
+    });
+  }
+}
+
+export async function mockUploadPicture(file: File): Promise<{ pictureUrl: string }> {
+  await pause();
+  const pictureUrl = await readAsDataUrl(file);
+  setPicture(pictureUrl);
+  return { pictureUrl };
+}
+
+export async function mockRemovePicture(): Promise<void> {
+  await pause();
+  setPicture(null);
+}
