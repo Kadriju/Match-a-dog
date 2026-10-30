@@ -104,3 +104,11 @@ export function label(value: string, map?: Record<string, string>): string {
   const text = value.replace(/_/g, " ");
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
+
+export const ROLES = ["adopter", "dog"] as const;
+export type Role = (typeof ROLES)[number];
+
+export const ROLE_LABELS: Record<Role, string> = {
+  adopter: "I'm adopting",
+  dog: "I'm listing a dog",
+};

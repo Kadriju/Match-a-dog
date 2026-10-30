@@ -8,7 +8,7 @@ import { label } from "@/types/values";
 
 // Same look as the shadcn Input, for the <select> and <textarea> we use.
 const controlClass =
-  "w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50";
+  "w-full rounded-md border border-input bg-field px-3 py-2 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50";
 
 export function Section({ title, children }: { title: string; children: ReactNode }) {
   return (

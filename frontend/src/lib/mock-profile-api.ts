@@ -1,6 +1,6 @@
 // Fake backend for profile + bio, used when NEXT_PUBLIC_USE_MOCKS=true.
 // Saves into the browser's localStorage, one entry per user id.
-import { mockGetMe } from "./mock-api";
+import { mockGetMe, mockSetProfileComplete } from "./mock-api";
 import { EMPTY_ADOPTER_BIO } from "@/types/adopter";
 import { EMPTY_DOG_BIO } from "@/types/dog";
 import type { Bio, BioUpdate, Profile, ProfileUpdate } from "@/types/profile";
@@ -23,6 +23,36 @@ function writeAll(all: Record<string, Stored>) {
 
 const pause = () => new Promise((r) => setTimeout(r, 250));
 
+const filled = (value: unknown) =>
+  value !== null && value !== undefined && value !== "";
+
+const notEmpty = (list: readonly unknown[] | undefined) => (list?.length ?? 0) > 0;
+
+// The same rule as "Profile complete" in docs/api.md.
+function isComplete({ profile, bio }: Stored): boolean {
+  if (!filled(profile.aboutMe) || !filled(profile.country)) return false;
+
+  if (bio.role === "adopter") {
+    return (
+      [
+        bio.livingSpace, bio.hasYard, bio.activityLevel, bio.timeAlone,
+        bio.childrenAtHome, bio.otherPets, bio.experienceLevel,
+      ].every(filled) &&
+      notEmpty(bio.preferences?.wantedSizes) &&
+      notEmpty(bio.preferences?.wantedAgeGroups) &&
+      notEmpty(bio.preferences?.wantedEnergyLevels) &&
+      notEmpty(bio.adoptionCountries)
+    );
+  }
+
+  return (
+    [
+      bio.size, bio.age, bio.sex, bio.breed, bio.energyLevel, bio.temperament,
+      bio.goodWithKids, bio.goodWithCats, bio.goodWithDogs, bio.adoptionStatus,
+    ].every(filled) && Object.values(bio.idealHome ?? {}).every(filled)
+  );
+}
+
 async function load() {
   const me = await mockGetMe(); // throws "not logged in" if there is no session
   const all = readAll();
@@ -37,11 +67,6 @@ async function load() {
   return { me, all, key, stored };
 }
 
-export async function mockGetRole() {
-  const me = await mockGetMe();
-  return me.role;
-}
-
 export async function mockGetProfile(): Promise<Profile> {
   await pause();
   return (await load()).stored.profile;
@@ -53,6 +78,7 @@ export async function mockUpdateProfile(data: ProfileUpdate): Promise<Profile> {
   stored.profile = { ...stored.profile, ...data };
   all[key] = stored;
   writeAll(all);
+  mockSetProfileComplete(isComplete(stored));
   return stored.profile;
 }
 
@@ -67,5 +93,6 @@ export async function mockUpdateBio(data: BioUpdate): Promise<Bio> {
   stored.bio = { ...stored.bio, ...data } as Bio;
   all[key] = stored;
   writeAll(all);
+  mockSetProfileComplete(isComplete(stored));
   return stored.bio;
 }

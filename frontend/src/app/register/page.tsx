@@ -10,7 +10,20 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ApiError, login, register } from "@/lib/api";
 import { EMAIL_REGEX } from "@/lib/validation";
-import type { Role } from "@/types/auth";
+import { ROLE_LABELS, ROLES, type Role } from "@/types/values";
+
+// First role in the list is the one selected by default.
+const DEFAULT_ROLE: Role = ROLES[0];
+
+const NAME_LABELS: Record<Role, string> = {
+  adopter: "Your name",
+  dog: "Dog's name",
+};
+
+const NAME_ERRORS: Record<Role, string> = {
+  adopter: "Please enter your name",
+  dog: "Please enter your dog's name",
+};
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -19,7 +32,7 @@ export default function RegisterPage() {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [role, setRole] = useState<Role>("adopter");
+  const [role, setRole] = useState<Role>(DEFAULT_ROLE);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -33,8 +46,7 @@ export default function RegisterPage() {
 
     // Name check
     if (!name.trim()) {
-      errors.name =
-        role === "dog" ? "Please enter your dog's name" : "Please enter your name";
+      errors.name = NAME_ERRORS[role];
     }
 
     // Email checks
@@ -62,7 +74,7 @@ export default function RegisterPage() {
       setName("");
       setEmail("");
       setPassword("");
-      setRole("adopter");
+      setRole(DEFAULT_ROLE);
       setFieldErrors({});
       router.push("/");
     } catch (error) {
@@ -87,7 +99,7 @@ export default function RegisterPage() {
         <form onSubmit={handleSubmit} noValidate className="space-y-4">
           <div className="space-y-2">
             <Label htmlFor="name">
-              {role === "dog" ? "Dog's name" : "Your name"}
+               {NAME_LABELS[role]}
             </Label>
             <Input
               id="name"
@@ -133,26 +145,18 @@ export default function RegisterPage() {
 
           <fieldset className="space-y-2">
             <legend className="text-sm font-medium">I am...</legend>
-            <label className="flex items-center gap-2 text-sm">
-              <input
-                type="radio"
-                name="role"
-                value="adopter"
-                checked={role === "adopter"}
-                onChange={() => setRole("adopter")}
-              />
-              I&apos;m adopting
-            </label>
-            <label className="flex items-center gap-2 text-sm">
-              <input
-                type="radio"
-                name="role"
-                value="dog"
-                checked={role === "dog"}
-                onChange={() => setRole("dog")}
-              />
-              I&apos;m listing a dog
-            </label>
+                    {ROLES.map((r) => (
+              <label key={r} className="flex items-center gap-2 text-sm">
+                <input
+                  type="radio"
+                  name="role"
+                  value={r}
+                  checked={role === r}
+                  onChange={() => setRole(r)}
+                />
+                {ROLE_LABELS[r]}
+              </label>
+            ))}
             {fieldErrors.role && (
               <p className="text-sm text-destructive">{fieldErrors.role}</p>
             )}

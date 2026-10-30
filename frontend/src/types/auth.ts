@@ -1,4 +1,5 @@
-export type Role = "adopter" | "dog";
+import type { Role } from "./values";
+export type { Role };
 
 export type RegisterRequest = {
   email: string;
