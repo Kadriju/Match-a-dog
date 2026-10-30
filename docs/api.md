@@ -231,7 +231,7 @@ Recommendations (week 2) only work for complete profiles.
 - **Response (200):** 
 
 ```json
-{ "ids": [40, 17, 23] }
+[40, 17, 23]
 ```
 
 Up to 10 user ids, best match first. The ids are only account numbers, with no other data. An adopter gets dog ids and a dog gets adopter ids. The frontend reads each one with `GET /users/{id}` (name, picture) and `GET /users/{id}/bio` (the data on the card).
