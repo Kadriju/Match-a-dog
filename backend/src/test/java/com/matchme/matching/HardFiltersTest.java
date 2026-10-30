@@ -209,4 +209,58 @@ class HardFiltersTest {
         adopter.experienceLevel = "first_dog";
         assertTrue(passes(adopter, dog));
     }
+
+    // two steps apart: alone-time
+
+    @Test
+    void adopterAwayLongDoesNotPassADogThatCanOnlyBeAloneShortly() {
+        DogBuilder dog = cookie();
+        dog.maxTimeAlone = "short";
+        AdopterBuilder adopter = mari();
+        adopter.timeAlone = "long";
+        assertFalse(passes(adopter, dog));
+    }
+
+    @Test
+    void oneStepOverOnAloneTimeStillPasses() {
+        AdopterBuilder adopter = mari();
+        adopter.timeAlone = "long";
+        assertTrue(passes(adopter, cookie()));
+    }
+
+    @Test
+    void unknownAloneTimeNeverRulesADogOut() {
+        DogBuilder dog = cookie();
+        dog.maxTimeAlone = "unknown";
+        AdopterBuilder adopter = mari();
+        adopter.timeAlone = "long";
+        assertTrue(passes(adopter, dog));
+    }
+
+    // two steps apart: activity vs. energy
+
+    @Test
+    void lowActivityDoesNotPassAHighEnergyDog() {
+        DogBuilder dog = cookie();
+        dog.energyLevel = "high";
+        AdopterBuilder adopter = mari();
+        adopter.activityLevel = "low";
+        assertFalse(passes(adopter, dog));
+    }
+
+    @Test
+    void oneStepApartOnActivityAndEnergyStillPasses() {
+        AdopterBuilder adopter = mari();
+        adopter.activityLevel = "low";
+        assertTrue(passes(adopter, cookie()));
+    }
+
+    @Test
+    void unknownEnergyNeverRulesADogOut() {
+        DogBuilder dog = cookie();
+        dog.energyLevel = "unknown";
+        AdopterBuilder adopter = mari();
+        adopter.activityLevel = "low";
+        assertTrue(passes(adopter, dog));
+    }
 }

@@ -131,3 +131,17 @@ CREATE TABLE IF NOT EXISTS matching.dog_ideal_home (
     CONSTRAINT ck_dog_ideal_home_no_small_kids CHECK (no_small_kids IN ('yes', 'no', 'unknown')),
     CONSTRAINT ck_dog_ideal_home_only_pet CHECK (only_pet IN ('yes', 'no', 'unknown'))
 );
+
+CREATE TABLE IF NOT EXISTS matching.dismissal (
+    id                  BIGINT GENERATED ALWAYS AS IDENTITY,
+    app_user_id         BIGINT NOT NULL,
+    dismissed_user_id   BIGINT NOT NULL,
+    date_created        TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(),
+    date_updated        TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(),
+
+    CONSTRAINT pk_dismissal PRIMARY KEY (id),
+    CONSTRAINT fk_dismissal_app_user FOREIGN KEY (app_user_id) REFERENCES matching.app_user(id),
+    CONSTRAINT fk_dismissal_dismissed_user FOREIGN KEY (dismissed_user_id) REFERENCES matching.app_user(id),
+    CONSTRAINT uq_dismissal_pair UNIQUE (app_user_id, dismissed_user_id),
+    CONSTRAINT ck_dismissal_not_self CHECK (app_user_id <> dismissed_user_id)
+);
