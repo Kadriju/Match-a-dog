@@ -22,7 +22,7 @@ Our conventions:
 { "status": 409, "message": "Email already in use", "fieldErrors": { "email": "Email already in use" } }
 ```
 
-- **Status codes:** 200 OK, 201 created, 204 no content, 400 validation, 401 not logged in or wrong login, 404 unknown or hidden user, 409 email already in use.
+- **Status codes:** 200 OK, 201 created, 204 no content, 400 validation, 401 not logged in or wrong login, 404 unknown or hidden user, 409 already exists (email in use, connection request already sent), 413 file too large.
 
 ## Endpoints
 
@@ -37,11 +37,21 @@ Our conventions:
 | GET | `/users/{id}` | id, name, picture link | #3 | done |
 | GET | `/users/{id}/profile` | id + "about me" data | #3 | done |
 | GET | `/users/{id}/bio` | id + data used for matching | #3 | done |
-| GET | `/recommendations` | max 10 ids, best first | week 2 | agreed |
-| POST | `/dismissals` | nothing (the user is hidden from recommendations) | week 2 | agreed |
-| GET | `/connections` | ids of connected users | week 3 | planned |
+| GET | `/recommendations` | max 10 ids, best first | week 2 | done |
+| POST | `/dismissals` | nothing (the user is hidden from recommendations) | week 2 | done |
+| PUT | `/me/picture` | `{ pictureUrl }` | #21 | done |
+| DELETE | `/me/picture` | nothing | #21 | done |
+| GET | `/connections` | ids of connected users | week 3 | agreed |
+| POST | `/connections/requests` | nothing (sends a request) | week 3 | agreed |
+| GET | `/connections/requests` | ids of users who sent you a request | week 3 | agreed |
+| POST | `/connections/requests/{userId}/accept` | nothing | week 3 | agreed |
+| POST | `/connections/requests/{userId}/reject` | nothing | week 3 | agreed |
+| DELETE | `/connections/{userId}` | nothing (disconnect) | week 3 | agreed |
+| GET | `/chats` | chat list, most recently active first | week 3 | agreed |
+| GET | `/chats/{userId}/messages` | one page of messages | week 3 | agreed |
+| POST | `/chats/{userId}/messages` | the saved message | week 3 | agreed |
 
-Picture upload, connection requests, chat history and the chat list are added here as they are agreed.
+Real-time delivery (WebSocket) and read status are added here in week 4.
 
 ## Authentication (issue #2)
 
@@ -277,6 +287,137 @@ Adds or changes the logged-in user's picture. A new picture replaces the old one
 ### `GET {pictureUrl}`
 
 `pictureUrl` (from `GET /users/{id}` and `GET /me`) is a path on the backend, so the frontend shows the picture at `API_URL + pictureUrl`. Reading a picture needs a logged-in user (401 otherwise).
+
+## Connections (week 3)
+
+Connections are always between an adopter and a dog. A request can only be sent to a user the caller is allowed to see (see the visibility rule in the Project Plan); otherwise the answer is 404, so nobody can tell "doesn't exist" from "not allowed".
+
+### `GET /connections`
+
+- **Who can call it:** a logged-in user
+- **Response (200):** the ids of connected users, nothing else, most recently connected first.
+
+```json
+[12, 7]
+```
+
+- **Errors:** 401 not logged in
+
+### `POST /connections/requests`
+
+Sends a connection request. After that, neither user sees the other in `/recommendations` (pending requests are left out in both directions).
+
+- **Who can call it:** a logged-in user
+- **Request body:**
+
+```json
+{ "userId": 40 }
+```
+
+- **Response (204):** no body.
+- **Errors:** 400 `userId` missing or the caller's own id; 401 not logged in; 404 unknown user or not visible to the caller; 409 a request already exists in either direction, or the users are already connected
+
+### `GET /connections/requests`
+
+Incoming requests that are waiting for the caller's answer.
+
+- **Who can call it:** a logged-in user
+- **Response (200):** the ids of the users who sent a request, newest first.
+
+```json
+[40, 23]
+```
+
+- **Errors:** 401 not logged in
+
+### `POST /connections/requests/{userId}/accept`
+
+`{userId}` is the user who sent the request. After accepting, both users are connected and can chat.
+
+- **Who can call it:** the user who received the request
+- **Response (204):** no body.
+- **Errors:** 401 not logged in; 404 no pending request from this user
+
+### `POST /connections/requests/{userId}/reject`
+
+The request is deleted. **Proposal:** the rejected user is also dismissed for the caller, so they are not recommended to each other again.
+
+- **Who can call it:** the user who received the request
+- **Response (204):** no body.
+- **Errors:** 401 not logged in; 404 no pending request from this user
+
+### `DELETE /connections/{userId}`
+
+Disconnects from a connected user. The connection is deleted for both users; the chat history is kept but can no longer be opened. **Proposal:** the disconnected user is also dismissed for the caller, so they are not recommended again.
+
+- **Who can call it:** a logged-in user who is connected to `{userId}`
+- **Response (204):** no body.
+- **Errors:** 401 not logged in; 404 not connected to this user
+
+## Chat (week 3)
+
+Only connected users can chat. Both users see the same history. Sending works over REST in week 3; in week 4 new messages are also pushed to the receiver in real time over the STOMP WebSocket (no polling), and read status is added.
+
+### `GET /chats`
+
+The chat list: one entry per connected user the caller has messages with, most recently active first.
+
+- **Who can call it:** a logged-in user
+- **Response (200):**
+
+```json
+[
+  { "userId": 12, "lastMessage": "See you on Saturday!", "lastMessageAt": "2026-11-02T14:05:00Z" },
+  { "userId": 7, "lastMessage": "Is she good with cats?", "lastMessageAt": "2026-11-01T09:30:00Z" }
+]
+```
+
+`lastMessageAt` is in UTC (ISO 8601). Name and picture come from `GET /users/{id}`.
+
+- **Errors:** 401 not logged in
+
+### `GET /chats/{userId}/messages`
+
+One page of the history with `{userId}`. Paginated with `before` (a message id), so loading older messages never skips or repeats a message.
+
+- **Who can call it:** a user connected to `{userId}`
+- **Query parameters:**
+  - `before` (optional): only messages older than this message id. Leave it out for the newest page.
+  - `size` (optional): messages per page, default 20, max 50.
+- **Response (200):** the page in time order (oldest first), and whether older messages exist.
+
+```json
+{
+  "messages": [
+    { "id": 101, "senderId": 7, "text": "Hi! Is Luna still available?", "sentAt": "2026-11-01T09:28:00Z" },
+    { "id": 102, "senderId": 12, "text": "Yes, she is!", "sentAt": "2026-11-01T09:29:00Z" }
+  ],
+  "hasMore": true
+}
+```
+
+To load older messages, call again with `before` = the id of the first message on the page.
+
+- **Errors:** 400 invalid `before` or `size`; 401 not logged in; 404 unknown user or not connected
+
+### `POST /chats/{userId}/messages`
+
+- **Who can call it:** a user connected to `{userId}`
+- **Request body:**
+
+```json
+{ "text": "Hi! Is Luna still available?" }
+```
+
+`text` is trimmed and must be 1–1000 characters.
+
+- **Response (201):** the saved message, the same shape as in the history.
+
+```json
+{ "id": 103, "senderId": 7, "text": "Hi! Is Luna still available?", "sentAt": "2026-11-01T09:31:00Z" }
+```
+
+- **Errors:** 400 empty or too long `text`; 401 not logged in; 404 unknown user or not connected
 
 ## Template for each endpoint
 
