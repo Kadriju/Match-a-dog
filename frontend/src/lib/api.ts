@@ -15,8 +15,15 @@ import {
   mockUpdateBio,
   mockUpdateProfile,
 } from "./mock-profile-api";
+import {
+  mockDismissUser,
+  mockGetRecommendationIds,
+  mockGetUser,
+  mockGetUserBio,
+} from "./mock-recommendations-api";
 import type { LoginRequest, Me, RegisterRequest } from "@/types/auth";
 import type { Bio, BioUpdate, Profile, ProfileUpdate } from "@/types/profile";
+import type { UserSummary } from "@/types/user";
 
 export { ApiError };
 
@@ -115,6 +122,34 @@ export function updateMyBio(data: BioUpdate): Promise<Bio> {
   return request<Bio>("/me/bio", {
     method: "PUT",
     body: JSON.stringify(data),
+  });
+}
+
+// ---- Recommendations ----
+
+// Ids of up to 10 users, best match first.
+export async function getRecommendationIds(): Promise<number[]> {
+  if (USE_MOCKS) return mockGetRecommendationIds();
+  const result = await request<{ ids: number[] }>("/recommendations");
+  return result.ids;
+}
+
+export function getUser(id: number): Promise<UserSummary> {
+  if (USE_MOCKS) return mockGetUser(id);
+  return request<UserSummary>(`/users/${id}`);
+}
+
+export function getUserBio(id: number): Promise<Bio> {
+  if (USE_MOCKS) return mockGetUserBio(id);
+  return request<Bio>(`/users/${id}/bio`);
+}
+
+// Hides this user from the recommendations for good.
+export function dismissUser(userId: number): Promise<void> {
+  if (USE_MOCKS) return mockDismissUser(userId);
+  return request<void>("/dismissals", {
+    method: "POST",
+    body: JSON.stringify({ userId }),
   });
 }
 

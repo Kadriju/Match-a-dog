@@ -21,10 +21,16 @@ export function Header() {
           Match-Me
         </Link>
 
-        <nav className="flex items-center gap-2">
+        <nav className="flex flex-wrap items-center justify-end gap-2">
           {loading ? null : user ? (
             <>
               <span className="hidden text-sm sm:inline">{user.name}</span>
+              <Link
+              href="/recommendations"
+                className={buttonVariants({ variant: "ghost" })}
+              >
+                Recommendations
+              </Link>
               <Link
                 href="/profile"
                 className={buttonVariants({ variant: "ghost" })}
