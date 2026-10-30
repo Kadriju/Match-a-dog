@@ -5,6 +5,7 @@ public final class HardFilters {
     private HardFilters() {
     }
 
+    // Age group of a dog, worked out from its age in whole years (never stored).
     public static String ageGroup(int age) {
         if (age <= 1) {
             return "0_1";
@@ -42,6 +43,13 @@ public final class HardFilters {
             return false;
         }
         if (is(dog.needsExperiencedOwner(), "true") && is(adopter.experienceLevel(), "first_dog")) {
+            return false;
+        }
+        // two steps apart on a factor that decides whether an adoption works
+        if (is(adopter.timeAlone(), "long") && is(dog.maxTimeAlone(), "short")) {
+            return false;
+        }
+        if (is(adopter.activityLevel(), "low") && is(dog.energyLevel(), "high")) {
             return false;
         }
         return true;
