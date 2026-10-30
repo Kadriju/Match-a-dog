@@ -6,7 +6,12 @@ import { useEffect, useState, type ReactNode } from "react";
 import { RecommendationCard } from "@/components/recommendation-card";
 import { buttonVariants } from "@/components/ui/button";
 import {
-  ApiError, dismissUser, getMe, getRecommendationIds, getUser, getUserBio,
+  ApiError,
+  dismissUser,
+  getMe,
+  getRecommendationIds,
+  getUser,
+  getUserBio,
 } from "@/lib/api";
 import type { Bio } from "@/types/profile";
 import type { UserSummary } from "@/types/user";
@@ -34,7 +39,7 @@ export default function RecommendationsPage() {
   useEffect(() => {
     async function load() {
       try {
-            // No recommendations until the profile is complete.
+        // No recommendations until the profile is complete.
         const me = await getMe();
         if (!me.profileComplete) {
           setState({ status: "incomplete" });
@@ -114,7 +119,10 @@ export default function RecommendationsPage() {
   if (state.entries.length === 0) {
     return (
       <Shell>
-        <p>No recommendations right now. Check back later, more people join all the time.</p>
+        <p>
+          No recommendations right now. Check back later, more people join all
+          the time.
+        </p>
       </Shell>
     );
   }
