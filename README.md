@@ -84,6 +84,8 @@ A dog is never recommended, however well it scores, if:
 - the dog needs no small children and the adopter has young children
 - the dog must be the only pet and the adopter has other pets
 - the dog needs an experienced owner and this is the adopter's first dog
+- the adopter is away "long" and the dog can only be alone "short" (two steps apart on alone-time)
+- the adopter's activity is "low" and the dog's energy is "high" (two steps apart)
 
 Dismissed users, existing connections and pending requests are also left out. The database knows these, so the engine receives them as a list of ids to exclude.
 
@@ -118,6 +120,8 @@ The final score is the average of two scores, so a good match has to work for bo
 
 **Unknown values.** An `unknown` dog field earns half the points of that part. It is never ruled out and never gets full marks.
 
+**Breed and sex are not scored.** The Project Plan calls them nice-to-haves, but adopters cannot choose a preferred breed or sex in their profile yet, so there is nothing to compare them with.
+
 
 ### 3. Threshold: 60
 
@@ -136,12 +140,18 @@ The weights and the threshold are our own choice, not from the assignment. They 
 
 ### Tests
 
+The tests need the database to be running (`docker compose up -d`), because `BackendApplicationTests` starts the whole app. All tests:
+
 ```
 cd backend
-.\mvnw.cmd test -Dtest="Matching*Test,HardFiltersTest"
+.\mvnw.cmd test
 ```
 
-The tests cover every case in `docs/matching-test-cases.md` and every rule the engine has. A good pair to try by hand in an empty system is Mari and Cookie, a poor one is Liis and Rocky.
+Only the matching tests (no database needed):
+
+```
+.\mvnw.cmd test -Dtest="Match*Test,HardFiltersTest"
+```
 
 ### How to test matching
 
