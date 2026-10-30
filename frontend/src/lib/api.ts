@@ -3,12 +3,7 @@
 // With NEXT_PUBLIC_USE_MOCKS=true the calls use the fake backend instead.
 
 import { ApiError } from "./api-error";
-import {
-  mockGetMe,
-  mockLogin,
-  mockLogout,
-  mockRegister,
-} from "./mock-api";
+import { mockGetMe, mockLogin, mockLogout, mockRegister } from "./mock-api";
 import {
   mockGetBio,
   mockGetProfile,
@@ -128,10 +123,9 @@ export function updateMyBio(data: BioUpdate): Promise<Bio> {
 // ---- Recommendations ----
 
 // Ids of up to 10 users, best match first.
-export async function getRecommendationIds(): Promise<number[]> {
+export function getRecommendationIds(): Promise<number[]> {
   if (USE_MOCKS) return mockGetRecommendationIds();
-  const result = await request<{ ids: number[] }>("/recommendations");
-  return result.ids;
+  return request<number[]>("/recommendations");
 }
 
 export function getUser(id: number): Promise<UserSummary> {
