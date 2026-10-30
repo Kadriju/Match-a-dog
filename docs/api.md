@@ -356,7 +356,7 @@ Disconnects from a connected user. The connection is deleted for both users; the
 
 ## Chat (week 3)
 
-Only connected users can chat. Both users see the same history. Sending works over REST in week 3; in week 4 new messages are also pushed to the receiver in real time over the STOMP WebSocket (no polling), and read status is added.
+Only connected users can chat. Both users see the same history. Messages are sent with `POST /chats/{userId}/messages` and saved. In week 4 the saved message is also pushed to the receiver in real time over the STOMP WebSocket (no polling), and read status is added.
 
 ### `GET /chats`
 
