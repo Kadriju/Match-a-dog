@@ -46,7 +46,7 @@ public class UserService {
                 user.getEmail(), user.getRole(), isComplete(user));
     }
 
-    private boolean isComplete(AppUser user) {
+    public boolean isComplete(AppUser user) {
         ProfileResponse profile = profileService.getProfile(user.getId());
         if (blank(profile.aboutMe()) || blank(profile.country())) {
             return false;
