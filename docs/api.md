@@ -222,6 +222,32 @@ The shape depends on the account's `role`.
 
 Recommendations (week 2) only work for complete profiles.
 
+## Profile picture (issue #21)
+
+### `PUT /me/picture`
+
+Adds or changes the logged-in user's picture. A new picture replaces the old one.
+
+- **Who can call it:** a logged-in user
+- **Request:** `multipart/form-data` with one field named `file` (JPEG, PNG or WebP, up to 5 MB)
+- **Response (200):**
+
+```json
+{ "pictureUrl": "/pictures/12-3f9a.jpg" }
+```
+
+- **Errors:** 400 no file, empty file or a type other than JPEG, PNG and WebP; 401 not logged in; 413 file larger than 5 MB
+
+### `DELETE /me/picture`
+
+- **Who can call it:** a logged-in user
+- **Response (204):** no body. Also 204 when there was no picture. `pictureUrl` is `null` again, and the frontend shows the 👤 placeholder.
+- **Errors:** 401 not logged in
+
+### `GET {pictureUrl}`
+
+`pictureUrl` (from `GET /users/{id}` and `GET /me`) is a path on the backend, so the frontend shows the picture at `API_URL + pictureUrl`. Reading a picture needs a logged-in user (401 otherwise).
+
 ## Template for each endpoint
 
 ### `METHOD /path`
