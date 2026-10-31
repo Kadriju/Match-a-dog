@@ -155,7 +155,7 @@ Only the matching tests (no database needed):
 
 ### How to test matching
 
-TODO: matches are between an adopter and a dog. Example good pair and poor pair to create in an empty system.
+The tests cover every case in `docs/matching-test-cases.md` and every rule the engine has. A good pair to try by hand in an empty system is Mari and Cookie, a poor one is Liis and Rocky.
 
 ## Notes
 
