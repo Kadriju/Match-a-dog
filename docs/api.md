@@ -37,10 +37,11 @@ Our conventions:
 | GET | `/users/{id}` | id, name, picture link | #3 | done |
 | GET | `/users/{id}/profile` | id + "about me" data | #3 | done |
 | GET | `/users/{id}/bio` | id + data used for matching | #3 | done |
-| GET | `/recommendations` | max 10 ids, best first | week 2 | planned |
+| GET | `/recommendations` | max 10 ids, best first | week 2 | agreed |
+| POST | `/dismissals` | nothing (the user is hidden from recommendations) | week 2 | agreed |
 | GET | `/connections` | ids of connected users | week 3 | planned |
 
-Picture upload, dismissals, connection requests, chat history and the chat list are added here as they are agreed.
+Picture upload, connection requests, chat history and the chat list are added here as they are agreed.
 
 ## Authentication (issue #2)
 
@@ -221,6 +222,61 @@ The shape depends on the account's `role`.
 - **Dog:** `aboutMe` and `country` are saved, all bio fields are filled in, and `idealHome` is filled in.
 
 Recommendations (week 2) only work for complete profiles.
+
+## Recommendations (week 2)
+
+### `GET /recommendations`
+
+- **Who can call it:** a logged-in user
+- **Response (200):** 
+
+```json
+[40, 17, 23]
+```
+
+Up to 10 user ids, best match first. The ids are only account numbers, with no other data. An adopter gets dog ids and a dog gets adopter ids. The frontend reads each one with `GET /users/{id}` (name, picture) and `GET /users/{id}/bio` (the data on the card).
+
+The list is `[]` when the caller's profile is not complete (see "Profile complete"), when nobody matches, or when everyone who matches was dismissed. The frontend tells these cases apart with `profileComplete` from `GET /me`. A dismissed user is never in the list again.
+
+- **Errors:** 401 not logged in
+
+### `POST /dismissals`
+
+- **Who can call it:** a logged-in user
+- **Request body:**
+
+```json
+{ "userId": 40 }
+```
+
+- **Response (204):** no body. Dismissing the same user twice also answers 204.
+- **Errors:** 400 `userId` missing or the caller's own id, 401 not logged in, 404 unknown or hidden user
+
+## Profile picture (issue #21)
+
+### `PUT /me/picture`
+
+Adds or changes the logged-in user's picture. A new picture replaces the old one.
+
+- **Who can call it:** a logged-in user
+- **Request:** `multipart/form-data` with one field named `file` (JPEG, PNG or WebP, up to 5 MB)
+- **Response (200):**
+
+```json
+{ "pictureUrl": "/pictures/12-3f9a.jpg" }
+```
+
+- **Errors:** 400 no file, empty file or a type other than JPEG, PNG and WebP; 401 not logged in; 413 file larger than 5 MB
+
+### `DELETE /me/picture`
+
+- **Who can call it:** a logged-in user
+- **Response (204):** no body. Also 204 when there was no picture. `pictureUrl` is `null` again, and the frontend shows the 👤 placeholder.
+- **Errors:** 401 not logged in
+
+### `GET {pictureUrl}`
+
+`pictureUrl` (from `GET /users/{id}` and `GET /me`) is a path on the backend, so the frontend shows the picture at `API_URL + pictureUrl`. Reading a picture needs a logged-in user (401 otherwise).
 
 ## Template for each endpoint
 

@@ -6,6 +6,7 @@ import static com.matchme.matching.TestProfiles.liis;
 import static com.matchme.matching.TestProfiles.mari;
 import static com.matchme.matching.TestProfiles.rocky;
 import static com.matchme.matching.TestProfiles.taaniel;
+import com.matchme.rules.SchoolRules;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -73,26 +74,28 @@ class MatchingEngineTest {
     // case 5: more than 10 good matches
 
     @Test
-    void atMostTenDogsAreReturnedAndUnknownValuesRankLower() {
+    void unknownValuesRankLowerAndTheSchoolLimitKeepsTenDogs() {
         DogBuilder[] dogs = new DogBuilder[12];
         for (int i = 0; i < 12; i++) {
             DogBuilder d = cookie();
             d.id = 101 + i;
             d.sex = i % 2 == 0 ? "male" : "female";
-            d.age = 2 + (i % 4);
+            d.age = 2 + (i % 4); // ages 2 to 5
             if (i >= 10) {
-                d.maxTimeAlone = "unknown";
+                d.maxTimeAlone = "unknown"; // D11 and D12
             }
             dogs[i] = d;
         }
 
         List<Long> result = dogsFor(mari(), Set.of(), dogs);
 
-        assertEquals(10, result.size());
-        Set<Long> expected = Set.of(101L, 102L, 103L, 104L, 105L, 106L, 107L, 108L, 109L, 110L);
-        assertEquals(expected, Set.copyOf(result));
-        assertFalse(result.contains(111L));
-        assertFalse(result.contains(112L));
+        // the engine returns every match above the threshold, best first
+        assertEquals(12, result.size());
+        assertEquals(List.of(111L, 112L), result.subList(10, 12));
+
+        // the school rule keeps the first ten
+        assertEquals(List.of(101L, 102L, 103L, 104L, 105L, 106L, 107L, 108L, 109L, 110L),
+                SchoolRules.limit(result));
     }
 
     // case 6: adopted dog

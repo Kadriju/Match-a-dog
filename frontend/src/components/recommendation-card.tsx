@@ -10,7 +10,10 @@ import { EXPERIENCE_LABELS, label } from "@/types/values";
 type Fact = { name: string; value: string };
 
 // Stored value -> text for the screen, or null when nothing is filled in.
-function text(value: string | null, map?: Record<string, string>): string | null {
+function text(
+  value: string | null,
+  map?: Record<string, string>,
+): string | null {
   return value ? label(value, map) : null;
 }
 

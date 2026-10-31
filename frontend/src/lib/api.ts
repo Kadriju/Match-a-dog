@@ -135,10 +135,9 @@ export function updateMyBio(data: BioUpdate): Promise<Bio> {
 // ---- Recommendations ----
 
 // Ids of up to 10 users, best match first.
-export async function getRecommendationIds(): Promise<number[]> {
+export function getRecommendationIds(): Promise<number[]> {
   if (USE_MOCKS) return mockGetRecommendationIds();
-  const result = await request<{ ids: number[] }>("/recommendations");
-  return result.ids;
+  return request<number[]>("/recommendations");
 }
 
 export function getUser(id: number): Promise<UserSummary> {
