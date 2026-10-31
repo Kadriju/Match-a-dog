@@ -9,8 +9,14 @@ import { ApiError, removePicture, uploadPicture } from "@/lib/api";
 import { checkPicture, PICTURE_MAX_MB, PICTURE_TYPES } from "@/lib/picture";
 
 // The backend says which field is wrong; show that text if there is one.
+// 413 means the file is larger than the backend allows.
 function pictureErrorText(err: unknown): string {
-  if (err instanceof ApiError) return err.fieldErrors?.file ?? err.message;
+  if (err instanceof ApiError) {
+    if (err.status === 413) {
+      return `This picture is too large. The maximum size is ${PICTURE_MAX_MB} MB.`;
+    }
+    return err.fieldErrors?.file ?? err.message;
+  }
   return "Could not update the picture. Try again.";
 }
 

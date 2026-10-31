@@ -15,3 +15,13 @@ export function checkPicture(file: File): string | null {
   }
   return null;
 }
+
+// The backend sends only a path like "/pictures/12-3f9a.jpg".
+// The picture lives on the backend, so we put its address in front.
+// The fake backend (mocks) sends a full "data:" address, which stays as it is.
+export function pictureSrc(pictureUrl: string): string {
+  if (pictureUrl.startsWith("data:") || pictureUrl.startsWith("http")) {
+    return pictureUrl;
+  }
+  return `${process.env.NEXT_PUBLIC_API_URL ?? ""}${pictureUrl}`;
+}

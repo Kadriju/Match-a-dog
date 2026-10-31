@@ -50,7 +50,7 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   const response = await fetch(`${API_URL}${path}`, {
     ...options,
     credentials: "include",
-        // A file upload (FormData) must not get a JSON Content-Type:
+    // A file upload (FormData) must not get a JSON Content-Type:
     // the browser sets its own, with the right boundary.
     headers:
       options.body instanceof FormData
