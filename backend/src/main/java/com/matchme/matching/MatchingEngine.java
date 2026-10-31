@@ -5,11 +5,10 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Set;
 import java.util.function.Function;
+import java.util.function.Predicate;
+import java.util.function.ToDoubleFunction;
 
 public final class MatchingEngine {
-
-    // From the assignment: at most 10 recommendations at a time.
-    public static final int MAX_RESULTS = 10;
 
     private MatchingEngine() {
     }
@@ -32,8 +31,8 @@ public final class MatchingEngine {
 
     private static <T> List<Long> recommend(Collection<T> candidates, Function<T, Long> idOf,
                                             Set<Long> excludedIds,
-                                            java.util.function.Predicate<T> passesFilters,
-                                            java.util.function.ToDoubleFunction<T> scoreOf) {
+                                            Predicate<T> passesFilters,
+                                            ToDoubleFunction<T> scoreOf) {
         record Scored(long id, double score) {
         }
 
@@ -45,7 +44,6 @@ public final class MatchingEngine {
                 // best first; equal scores in id order, so the result is always the same
                 .sorted(Comparator.comparingDouble(Scored::score).reversed()
                         .thenComparingLong(Scored::id))
-                .limit(MAX_RESULTS)
                 .map(Scored::id)
                 .toList();
     }
