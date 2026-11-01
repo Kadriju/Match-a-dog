@@ -50,8 +50,9 @@ Our conventions:
 | GET | `/chats` | chat list, most recently active first | week 3 | agreed |
 | GET | `/chats/{userId}/messages` | one page of messages | week 3 | agreed |
 | POST | `/chats/{userId}/messages` | the saved message | week 3 | agreed |
+| POST | `/chats/{userId}/read` | nothing (marks the chat as read) | week 4 | agreed |
 
-Real-time delivery (WebSocket) and read status are added here in week 4.
+Real-time delivery (WebSocket) is added here in week 4.
 
 ## Authentication (issue #2)
 
@@ -340,7 +341,7 @@ Incoming requests that are waiting for the caller's answer.
 
 ### `POST /connections/requests/{userId}/reject`
 
-The request is deleted. **Proposal:** the rejected user is also dismissed for the caller, so they are not recommended to each other again.
+The request is deleted, and the two users are hidden from each other in `/recommendations` (dismissed in both directions). The rejected user can't see the caller again or send a new request.
 
 - **Who can call it:** the user who received the request
 - **Response (204):** no body.
@@ -348,7 +349,7 @@ The request is deleted. **Proposal:** the rejected user is also dismissed for th
 
 ### `DELETE /connections/{userId}`
 
-Disconnects from a connected user. The connection is deleted for both users; the chat history is kept but can no longer be opened. **Proposal:** the disconnected user is also dismissed for the caller, so they are not recommended again.
+Disconnects from a connected user. The connection is deleted for both users, and they are hidden from each other in `/recommendations` (dismissed in both directions). The chat history is kept but can no longer be opened.
 
 - **Who can call it:** a logged-in user who is connected to `{userId}`
 - **Response (204):** no body.
@@ -367,12 +368,12 @@ The chat list: one entry per connected user the caller has messages with, most r
 
 ```json
 [
-  { "userId": 12, "lastMessage": "See you on Saturday!", "lastMessageAt": "2026-11-02T14:05:00Z" },
-  { "userId": 7, "lastMessage": "Is she good with cats?", "lastMessageAt": "2026-11-01T09:30:00Z" }
+  { "userId": 12, "lastMessage": "See you on Saturday!", "lastMessageAt": "2026-11-02T14:05:00Z", "unreadCount": 2 },
+  { "userId": 7, "lastMessage": "Is she good with cats?", "lastMessageAt": "2026-11-01T09:30:00Z", "unreadCount": 0 }
 ]
 ```
 
-`lastMessageAt` is in UTC (ISO 8601). Name and picture come from `GET /users/{id}`.
+`lastMessageAt` is in UTC (ISO 8601). `unreadCount` is the number of messages from that user the caller hasn't read yet; it is always 0 until read status is added in week 4. Name and picture come from `GET /users/{id}`.
 
 - **Errors:** 401 not logged in
 
@@ -418,6 +419,14 @@ To load older messages, call again with `before` = the id of the first message o
 ```
 
 - **Errors:** 400 empty or too long `text`; 401 not logged in; 404 unknown user or not connected
+
+### `POST /chats/{userId}/read` (week 4)
+
+Marks every message from `{userId}` to the caller as read. The frontend calls it when the chat is opened, and when a new message arrives in an open chat.
+
+- **Who can call it:** a user connected to `{userId}`
+- **Response (204):** no body. Also 204 when there was nothing to mark.
+- **Errors:** 401 not logged in; 404 unknown user or not connected
 
 ## Template for each endpoint
 
