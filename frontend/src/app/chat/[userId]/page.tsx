@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import {
+    Suspense,
   useEffect,
   useRef,
   useState,
@@ -17,6 +18,7 @@ import { formatDateTime } from "@/lib/format";
 import type { ChatMessage } from "@/types/chat";
 import type { UserSummary } from "@/types/user";
 
+
 const MAX_LENGTH = 1000;
 
 type State =
@@ -24,7 +26,22 @@ type State =
   | { status: "error"; message: string }
   | { status: "ready"; partner: UserSummary };
 
+// The page waits inside <Suspense> while the address part [userId] is read.
 export default function ChatPage() {
+  return (
+    <Suspense
+      fallback={
+        <Shell>
+          <p>Loading…</p>
+        </Shell>
+      }
+    >
+      <ChatView />
+    </Suspense>
+  );
+}
+
+function ChatView() {
   const router = useRouter();
   const { user: me } = useAuth();
   const params = useParams<{ userId: string }>();
