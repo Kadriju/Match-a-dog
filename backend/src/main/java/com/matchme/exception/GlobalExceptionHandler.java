@@ -52,4 +52,10 @@ public class GlobalExceptionHandler {
                 .body(new ApiError(413, "The picture is too large (up to 5 MB)",
                         Map.of("file", "The picture is too large (up to 5 MB)")));
     }
+
+      @ExceptionHandler(AlreadyExistsException.class)
+    public ResponseEntity<ApiError> handleAlreadyExists(AlreadyExistsException ex) {
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(new ApiError(409, ex.getMessage(), Map.of()));
+    }
 }
