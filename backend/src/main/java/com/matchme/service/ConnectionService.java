@@ -31,7 +31,7 @@ public class ConnectionService {
         this.visibilityService = visibilityService;
     }
 
-    /** Ids of connected users, most recently connected first. */
+    // Ids of connected users, most recently connected first.
     @Transactional(readOnly = true)
     public List<Long> connectedIds(Long userId) {
         return connections.findAcceptedOf(userId).stream()
@@ -39,7 +39,7 @@ public class ConnectionService {
                 .toList();
     }
 
-    /** Ids of the users who sent the caller a request, newest first. */
+    // Ids of the users who sent the caller a request, newest first.
     @Transactional(readOnly = true)
     public List<Long> incomingRequestIds(Long userId) {
         return connections.findByReceiverIdAndStatusOrderByDateCreatedDesc(userId, Connection.PENDING).stream()

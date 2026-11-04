@@ -5,7 +5,10 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.matchme.dto.BioRequest;
+import com.matchme.dto.Preferences;
 import com.matchme.dto.RegisterRequest;
+import com.matchme.dto.UpdateProfileRequest;
 import com.matchme.exception.AlreadyExistsException;
 import com.matchme.exception.NotFoundException;
 import com.matchme.exception.ValidationException;
@@ -17,7 +20,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.transaction.annotation.Transactional;
 
-// Goes through the real service and the database. Everything is rolled back after each test.
 @SpringBootTest
 @Transactional
 class ConnectionServiceTest {
@@ -25,21 +27,50 @@ class ConnectionServiceTest {
     @Autowired
     private AuthService authService;
     @Autowired
+    private ProfileService profileService;
+    @Autowired
+    private BioService bioService;
+    @Autowired
     private ConnectionService connectionService;
     @Autowired
     private DismissalRepository dismissals;
 
-    private Long user(String role) {
+    private Long register(String role) {
         String email = role + "-" + UUID.randomUUID() + "@test.example";
-        return authService.register(new RegisterRequest(email, "secret123", "Test " + role, role));
+        Long id = authService.register(new RegisterRequest(email, "secret123", "Test " + role, role));
+        profileService.updateProfile(id, new UpdateProfileRequest("About me", "Estonia", "Tartu"));
+        return id;
+    }
+
+    // An adopter with a complete profile (fits the dog below).
+    private Long adopter() {
+        Long id = register("adopter");
+        Preferences preferences = new Preferences(
+                List.of("medium"), List.of("2_5"), List.of("medium"), false, false);
+        bioService.updateBio(id, new BioRequest(
+                "house", true, "medium", "short", "none", "none", "some",
+                preferences, List.of("Estonia"),
+                null, null, null, null, null, null, null, null, null, null, null));
+        return id;
+    }
+
+    // A dog with a complete profile (fits the adopter above).
+    private Long dog() {
+        Long id = register("dog");
+        bioService.updateBio(id, new BioRequest(
+                null, null, null, null, null, null, null, null, null,
+                "medium", 3, "male", "Mixed", "medium", "friendly",
+                "yes", "yes", "yes", "available",
+                new BioRequest.IdealHome("false", "false", "medium", "no", "no")));
+        return id;
     }
 
     // sending
 
     @Test
     void aRequestShowsUpForTheReceiverOnly() {
-        Long adopter = user("adopter");
-        Long dog = user("dog");
+        Long adopter = adopter();
+        Long dog = dog();
 
         connectionService.sendRequest(adopter, dog);
 
@@ -51,8 +82,8 @@ class ConnectionServiceTest {
 
     @Test
     void aDuplicateRequestGives409() {
-        Long adopter = user("adopter");
-        Long dog = user("dog");
+        Long adopter = adopter();
+        Long dog = dog();
         connectionService.sendRequest(adopter, dog);
 
         assertThrows(AlreadyExistsException.class, () -> connectionService.sendRequest(adopter, dog));
@@ -60,8 +91,8 @@ class ConnectionServiceTest {
 
     @Test
     void aRequestInTheOppositeDirectionGives409() {
-        Long adopter = user("adopter");
-        Long dog = user("dog");
+        Long adopter = adopter();
+        Long dog = dog();
         connectionService.sendRequest(adopter, dog);
 
         assertThrows(AlreadyExistsException.class, () -> connectionService.sendRequest(dog, adopter));
@@ -69,8 +100,8 @@ class ConnectionServiceTest {
 
     @Test
     void aRequestToAConnectedUserGives409() {
-        Long adopter = user("adopter");
-        Long dog = user("dog");
+        Long adopter = adopter();
+        Long dog = dog();
         connectionService.sendRequest(adopter, dog);
         connectionService.accept(dog, adopter);
 
@@ -80,20 +111,28 @@ class ConnectionServiceTest {
 
     @Test
     void youCannotSendARequestToYourself() {
-        Long adopter = user("adopter");
+        Long adopter = adopter();
         assertThrows(ValidationException.class, () -> connectionService.sendRequest(adopter, adopter));
     }
 
     @Test
     void anUnknownUserGives404() {
-        Long adopter = user("adopter");
+        Long adopter = adopter();
         assertThrows(NotFoundException.class, () -> connectionService.sendRequest(adopter, 999_999_999L));
     }
 
     @Test
+    void aUserTheCallerMayNotSeeGives404() {
+        // both exist, but nothing makes them visible to each other: empty profiles
+        Long adopter = register("adopter");
+        Long dog = register("dog");
+        assertThrows(NotFoundException.class, () -> connectionService.sendRequest(adopter, dog));
+    }
+
+    @Test
     void twoUsersWithTheSameRoleCannotConnect() {
-        Long first = user("adopter");
-        Long second = user("adopter");
+        Long first = adopter();
+        Long second = adopter();
         assertThrows(NotFoundException.class, () -> connectionService.sendRequest(first, second));
     }
 
@@ -101,8 +140,8 @@ class ConnectionServiceTest {
 
     @Test
     void acceptingConnectsBothUsers() {
-        Long adopter = user("adopter");
-        Long dog = user("dog");
+        Long adopter = adopter();
+        Long dog = dog();
         connectionService.sendRequest(adopter, dog);
 
         connectionService.accept(dog, adopter);
@@ -114,8 +153,8 @@ class ConnectionServiceTest {
 
     @Test
     void onlyTheReceiverCanAccept() {
-        Long adopter = user("adopter");
-        Long dog = user("dog");
+        Long adopter = adopter();
+        Long dog = dog();
         connectionService.sendRequest(adopter, dog);
 
         assertThrows(NotFoundException.class, () -> connectionService.accept(adopter, dog));
@@ -124,8 +163,8 @@ class ConnectionServiceTest {
 
     @Test
     void acceptingWithoutARequestGives404() {
-        Long adopter = user("adopter");
-        Long dog = user("dog");
+        Long adopter = adopter();
+        Long dog = dog();
         assertThrows(NotFoundException.class, () -> connectionService.accept(dog, adopter));
     }
 
@@ -133,8 +172,8 @@ class ConnectionServiceTest {
 
     @Test
     void rejectingDeletesTheRequestAndHidesTheUsersFromEachOther() {
-        Long adopter = user("adopter");
-        Long dog = user("dog");
+        Long adopter = adopter();
+        Long dog = dog();
         connectionService.sendRequest(adopter, dog);
 
         connectionService.reject(dog, adopter);
@@ -150,8 +189,8 @@ class ConnectionServiceTest {
 
     @Test
     void disconnectingRemovesTheConnectionAndHidesTheUsersFromEachOther() {
-        Long adopter = user("adopter");
-        Long dog = user("dog");
+        Long adopter = adopter();
+        Long dog = dog();
         connectionService.sendRequest(adopter, dog);
         connectionService.accept(dog, adopter);
 
@@ -165,8 +204,8 @@ class ConnectionServiceTest {
 
     @Test
     void disconnectingWhenNotConnectedGives404() {
-        Long adopter = user("adopter");
-        Long dog = user("dog");
+        Long adopter = adopter();
+        Long dog = dog();
         assertThrows(NotFoundException.class, () -> connectionService.disconnect(adopter, dog));
 
         // a pending request is not a connection
