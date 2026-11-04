@@ -8,7 +8,7 @@ From the brief and the Project Plan:
 
 - RESTful and generic. No endpoint returns authentication data (password hash, token, other users' email).
 - Every user response includes the `id`.
-- `/users/...` returns **404** when the id doesn't exist **or** the caller isn't allowed to see it. The full visibility rule comes in week 3. Until then any existing user can be read, and only an unknown id returns 404.
+- `/users/...` returns **404** when the id doesn't exist **or** the caller isn't allowed to see it, so nobody can tell the two apart. A profile is visible only when it is the caller's own, when it is in the caller's `/recommendations`, or when there is a pending connection request (in either direction) or a connection between the two users.
 - The logged-in user is identified by the JWT in an httpOnly cookie.
 
 Our conventions:
@@ -260,7 +260,7 @@ The list is `[]` when the caller's profile is not complete (see "Profile complet
 { "userId": 40 }
 ```
 
-- **Response (204):** no body. Dismissing the same user twice also answers 204.
+- **Response (204):** no body. A dismissed user is no longer recommended, so a second dismissal of the same user answers 404 like for any user the caller can't see.
 - **Errors:** 400 `userId` missing or the caller's own id, 401 not logged in, 404 unknown or hidden user
 
 ## Profile picture (issue #21)
