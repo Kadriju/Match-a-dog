@@ -21,12 +21,14 @@ public class ConnectionService {
     private final AppUserRepository users;
     private final ConnectionRepository connections;
     private final DismissalRepository dismissals;
+    private final VisibilityService visibilityService;
 
     public ConnectionService(AppUserRepository users, ConnectionRepository connections,
-                             DismissalRepository dismissals) {
+                             DismissalRepository dismissals, VisibilityService visibilityService) {
         this.users = users;
         this.connections = connections;
         this.dismissals = dismissals;
+        this.visibilityService = visibilityService;
     }
 
     /** Ids of connected users, most recently connected first. */
@@ -50,7 +52,8 @@ public class ConnectionService {
         if (callerId.equals(targetId)) {
             throw new ValidationException("userId", "You cannot send a request to yourself");
         }
-        // 404: unknown user (the visibility rule comes with issue #39)
+        // 404 for an unknown user and for one the caller may not see (the same answer)
+        visibilityService.requireVisible(callerId, targetId);
         AppUser target = users.findById(targetId).orElseThrow(NotFoundException::new);
         AppUser caller = users.findById(callerId).orElseThrow(NotFoundException::new);
 

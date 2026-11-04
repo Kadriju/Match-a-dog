@@ -7,6 +7,7 @@ import com.matchme.dto.UpdateProfileRequest;
 import com.matchme.dto.UserResponse;
 import com.matchme.service.ProfileService;
 import com.matchme.service.UserService;
+import com.matchme.service.VisibilityService;
 import jakarta.validation.Valid;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
@@ -21,10 +22,13 @@ public class UserController {
 
     private final UserService userService;
     private final ProfileService profileService;
+    private final VisibilityService visibilityService;
 
-    public UserController(UserService userService, ProfileService profileService) {
+    public UserController(UserService userService, ProfileService profileService,
+                          VisibilityService visibilityService) {
         this.userService = userService;
         this.profileService = profileService;
+        this.visibilityService = visibilityService;
     }
 
     @GetMapping("/me")
@@ -49,12 +53,14 @@ public class UserController {
     }
 
     @GetMapping("/users/{id}")
-    public UserResponse getUser(@PathVariable Long id) {
+    public UserResponse getUser(@AuthenticationPrincipal Jwt jwt, @PathVariable Long id) {
+        visibilityService.requireVisible(Long.valueOf(jwt.getSubject()), id);
         return userService.getUser(id);
     }
 
     @GetMapping("/users/{id}/profile")
-    public ProfileResponse getUserProfile(@PathVariable Long id) {
+    public ProfileResponse getUserProfile(@AuthenticationPrincipal Jwt jwt, @PathVariable Long id) {
+        visibilityService.requireVisible(Long.valueOf(jwt.getSubject()), id);
         return profileService.getProfile(id);
     }
 }

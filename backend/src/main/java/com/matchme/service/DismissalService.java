@@ -1,9 +1,7 @@
 package com.matchme.service;
 
 import com.matchme.entity.Dismissal;
-import com.matchme.exception.NotFoundException;
 import com.matchme.exception.ValidationException;
-import com.matchme.repository.AppUserRepository;
 import com.matchme.repository.DismissalRepository;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
@@ -11,12 +9,12 @@ import org.springframework.stereotype.Service;
 @Service
 public class DismissalService {
 
-    private final AppUserRepository users;
     private final DismissalRepository dismissals;
+    private final VisibilityService visibilityService;
 
-    public DismissalService(AppUserRepository users, DismissalRepository dismissals) {
-        this.users = users;
+    public DismissalService(DismissalRepository dismissals, VisibilityService visibilityService) {
         this.dismissals = dismissals;
+        this.visibilityService = visibilityService;
     }
 
     // Not @Transactional on purpose: if two identical requests arrive at once, the
@@ -25,9 +23,8 @@ public class DismissalService {
         if (userId.equals(targetId)) {
             throw new ValidationException("userId", "You cannot dismiss yourself");
         }
-        if (!users.existsById(targetId)) {
-            throw new NotFoundException();
-        }
+        // 404 for an unknown user and for one the caller may not see (the same answer)
+        visibilityService.requireVisible(userId, targetId);
         if (dismissals.existsByAppUserIdAndDismissedUserId(userId, targetId)) {
             return;
         }
