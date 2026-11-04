@@ -60,4 +60,9 @@ public class GlobalExceptionHandler {
                 .body(new ApiError(400, "Invalid value", Map.of(ex.getName(), "Invalid value")));
     }
 
+      @ExceptionHandler(AlreadyExistsException.class)
+    public ResponseEntity<ApiError> handleAlreadyExists(AlreadyExistsException ex) {
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(new ApiError(409, ex.getMessage(), Map.of()));
+    }
 }
