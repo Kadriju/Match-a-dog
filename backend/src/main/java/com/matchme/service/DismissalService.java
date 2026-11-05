@@ -17,17 +17,16 @@ public class DismissalService {
         this.visibilityService = visibilityService;
     }
 
-    // Not @Transactional on purpose: if two identical requests arrive at once, the
-    // unique constraint stops the second one and we just treat it as "already dismissed".
     public void dismiss(Long userId, Long targetId) {
         if (userId.equals(targetId)) {
             throw new ValidationException("userId", "You cannot dismiss yourself");
         }
-        // 404 for an unknown user and for one the caller may not see (the same answer)
-        visibilityService.requireVisible(userId, targetId);
+     
         if (dismissals.existsByAppUserIdAndDismissedUserId(userId, targetId)) {
             return;
         }
+        // 404 for an unknown user and for one the caller may not see (the same answer)
+        visibilityService.requireVisible(userId, targetId);
         Dismissal dismissal = new Dismissal();
         dismissal.setAppUserId(userId);
         dismissal.setDismissedUserId(targetId);
