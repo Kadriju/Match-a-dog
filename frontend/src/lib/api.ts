@@ -3,7 +3,14 @@
 // With NEXT_PUBLIC_USE_MOCKS=true the calls use the fake backend instead.
 
 import { ApiError } from "./api-error";
-import { mockGetMe, mockLogin, mockLogout, mockRegister } from "./mock-api";
+import {
+  mockGetMe,
+  mockLogin,
+  mockLogout,
+  mockRegister,
+  mockRemovePicture,
+  mockUploadPicture,
+} from "./mock-api";
 import {
   mockGetBio,
   mockGetProfile,
@@ -43,7 +50,12 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   const response = await fetch(`${API_URL}${path}`, {
     ...options,
     credentials: "include",
-    headers: { "Content-Type": "application/json", ...options.headers },
+    // A file upload (FormData) must not get a JSON Content-Type:
+    // the browser sets its own, with the right boundary.
+    headers:
+      options.body instanceof FormData
+        ? options.headers
+        : { "Content-Type": "application/json", ...options.headers },
   });
 
   const text = await response.text();
@@ -145,6 +157,23 @@ export function dismissUser(userId: number): Promise<void> {
     method: "POST",
     body: JSON.stringify({ userId }),
   });
+}
+
+// ---- Profile picture ----
+
+export function uploadPicture(file: File): Promise<{ pictureUrl: string }> {
+  if (USE_MOCKS) return mockUploadPicture(file);
+  const form = new FormData();
+  form.append("file", file);
+  return request<{ pictureUrl: string }>("/me/picture", {
+    method: "PUT",
+    body: form,
+  });
+}
+
+export function removePicture(): Promise<void> {
+  if (USE_MOCKS) return mockRemovePicture();
+  return request<void>("/me/picture", { method: "DELETE" });
 }
 
 // Turns a failed save into one line of text for the screen,

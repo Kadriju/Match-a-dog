@@ -1,5 +1,6 @@
 package com.matchme.service;
 
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.matchme.dto.BioRequest;
@@ -13,6 +14,11 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.transaction.annotation.Transactional;
 
+/**
+ * Goes through the real services and the database, so it checks that the values saved
+ * in the tables ("medium", "first_dog", ...) are the ones the matching engine understands.
+ * Everything is rolled back after the test.
+ */
 @SpringBootTest
 @Transactional
 class RecommendationServiceTest {
@@ -25,6 +31,8 @@ class RecommendationServiceTest {
     private BioService bioService;
     @Autowired
     private RecommendationService recommendationService;
+    @Autowired
+    private ConnectionService connectionService;
 
     private Long register(String role) {
         String email = role + "-" + UUID.randomUUID() + "@test.example";
@@ -70,5 +78,53 @@ class RecommendationServiceTest {
         Long id = authService.register(new RegisterRequest(
                 "empty-" + UUID.randomUUID() + "@test.example", "secret123", "Empty", "adopter"));
         assertTrue(recommendationService.recommend(id).isEmpty());
+    }
+
+    @Test
+    void aPendingRequestHidesTheUsersFromEachOther() {
+        Long adopterId = savedAdopter();
+        Long dogId = savedDog();
+        assertTrue(recommendationService.recommend(adopterId).contains(dogId));
+
+        connectionService.sendRequest(adopterId, dogId);
+
+        assertFalse(recommendationService.recommend(adopterId).contains(dogId));
+        assertFalse(recommendationService.recommend(dogId).contains(adopterId));
+    }
+
+    @Test
+    void connectedUsersAreNotRecommended() {
+        Long adopterId = savedAdopter();
+        Long dogId = savedDog();
+        connectionService.sendRequest(adopterId, dogId);
+        connectionService.accept(dogId, adopterId);
+
+        assertFalse(recommendationService.recommend(adopterId).contains(dogId));
+        assertFalse(recommendationService.recommend(dogId).contains(adopterId));
+    }
+
+    @Test
+    void afterADisconnectNeitherUserSeesTheOther() {
+        Long adopterId = savedAdopter();
+        Long dogId = savedDog();
+        connectionService.sendRequest(adopterId, dogId);
+        connectionService.accept(dogId, adopterId);
+
+        connectionService.disconnect(adopterId, dogId);
+
+        assertFalse(recommendationService.recommend(adopterId).contains(dogId));
+        assertFalse(recommendationService.recommend(dogId).contains(adopterId));
+    }
+
+    @Test
+    void afterARejectNeitherUserSeesTheOther() {
+        Long adopterId = savedAdopter();
+        Long dogId = savedDog();
+        connectionService.sendRequest(adopterId, dogId);
+
+        connectionService.reject(dogId, adopterId);
+
+        assertFalse(recommendationService.recommend(adopterId).contains(dogId));
+        assertFalse(recommendationService.recommend(dogId).contains(adopterId));
     }
 }

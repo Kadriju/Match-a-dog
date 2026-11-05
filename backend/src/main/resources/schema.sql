@@ -145,3 +145,42 @@ CREATE TABLE IF NOT EXISTS matching.dismissal (
     CONSTRAINT uq_dismissal_pair UNIQUE (app_user_id, dismissed_user_id),
     CONSTRAINT ck_dismissal_not_self CHECK (app_user_id <> dismissed_user_id)
 );
+
+
+CREATE TABLE IF NOT EXISTS matching.connection (
+    id              BIGINT GENERATED ALWAYS AS IDENTITY,
+    requester_id    BIGINT NOT NULL,
+    receiver_id     BIGINT NOT NULL,
+    status          VARCHAR(20) NOT NULL,
+    date_created    TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(),
+    date_updated    TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(),
+
+    CONSTRAINT pk_connection PRIMARY KEY (id),
+    CONSTRAINT fk_connection_requester FOREIGN KEY (requester_id) REFERENCES matching.app_user(id),
+    CONSTRAINT fk_connection_receiver FOREIGN KEY (receiver_id) REFERENCES matching.app_user(id),
+    CONSTRAINT uq_connection_pair UNIQUE (requester_id, receiver_id),
+    CONSTRAINT ck_connection_status CHECK (status IN ('pending', 'accepted')),
+    CONSTRAINT ck_connection_not_self CHECK (requester_id <> receiver_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_connection_receiver ON matching.connection (receiver_id);
+
+CREATE TABLE IF NOT EXISTS matching.chat_message (
+    id              BIGINT GENERATED ALWAYS AS IDENTITY,
+    sender_id       BIGINT NOT NULL,
+    receiver_id     BIGINT NOT NULL,
+    text            VARCHAR(1000) NOT NULL,
+    sent_at         TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(),
+    read_at         TIMESTAMP WITH TIME ZONE,
+    date_created    TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(),
+    date_updated    TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT now(),
+
+    CONSTRAINT pk_chat_message PRIMARY KEY (id),
+    CONSTRAINT fk_chat_message_sender FOREIGN KEY (sender_id) REFERENCES matching.app_user(id),
+    CONSTRAINT fk_chat_message_receiver FOREIGN KEY (receiver_id) REFERENCES matching.app_user(id),
+    CONSTRAINT ck_chat_message_text CHECK (char_length(text) >= 1),
+    CONSTRAINT ck_chat_message_not_self CHECK (sender_id <> receiver_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_chat_message_sender_receiver ON matching.chat_message (sender_id, receiver_id, id);
+CREATE INDEX IF NOT EXISTS idx_chat_message_receiver_sender ON matching.chat_message (receiver_id, sender_id, id);
