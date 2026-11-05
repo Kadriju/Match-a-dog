@@ -1,18 +1,30 @@
 package com.matchme.service;
 
 import com.matchme.dto.MessageResponse;
+import com.matchme.dto.MessagePageResponse;
+import com.matchme.dto.ChatSummaryResponse;
 import com.matchme.entity.ChatMessage;
 import com.matchme.exception.NotFoundException;
 import com.matchme.exception.ValidationException;
 import com.matchme.repository.ChatMessageRepository;
 import com.matchme.repository.ConnectionRepository;
+import java.time.ZoneOffset;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
 
 @Service
 public class ChatService {
 
     private static final int MAX_LENGTH = 1000;
+    private static final int DEFAULT_PAGE_SIZE = 20;
+    private static final int MAX_PAGE_SIZE = 50;
 
     private final ConnectionRepository connections;
     private final ChatMessageRepository messages;
@@ -29,13 +41,58 @@ public class ChatService {
         if (trimmed.isEmpty() || trimmed.length() > MAX_LENGTH) {
             throw new ValidationException("text", "Text must be 1-" + MAX_LENGTH + " characters");
         }
-        if (senderId.equals(receiverId) || !connections.areConnected(senderId, receiverId)) {
-            throw new NotFoundException();
-        }
+      requireConnected(senderId, receiverId);
         ChatMessage message = new ChatMessage();
         message.setSenderId(senderId);
         message.setReceiverId(receiverId);
         message.setText(trimmed);
         return MessageResponse.from(messages.saveAndFlush(message));
+    }
+
+   // One page of the shared history, oldest first. `before` is a message id:
+    // only older messages are returned, so a new message never shifts the pages.
+    @Transactional(readOnly = true)
+    public MessagePageResponse getHistory(Long userId, Long otherId, Long before, Integer size) {
+        int pageSize = size == null ? DEFAULT_PAGE_SIZE : size;
+        if (pageSize < 1 || pageSize > MAX_PAGE_SIZE) {
+            throw new ValidationException("size", "Must be between 1 and " + MAX_PAGE_SIZE);
+        }
+        if (before != null && before < 1) {
+            throw new ValidationException("before", "Must be a positive number");
+        }
+        requireConnected(userId, otherId);
+
+        // One extra row tells us whether older messages exist.
+        PageRequest limit = PageRequest.of(0, pageSize + 1);
+        List<ChatMessage> rows = before == null
+                ? messages.findNewestBetween(userId, otherId, limit)
+                : messages.findOlderBetween(userId, otherId, before, limit);
+        boolean hasMore = rows.size() > pageSize;
+        List<ChatMessage> page = new ArrayList<>(hasMore ? rows.subList(0, pageSize) : rows);
+        Collections.reverse(page); // newest first from the database, oldest first for the client
+        return new MessagePageResponse(page.stream().map(MessageResponse::from).toList(), hasMore);
+    }
+
+    // The chat list: connected users the caller has messages with, most recent first.
+    @Transactional(readOnly = true)
+    public List<ChatSummaryResponse> listChats(Long userId) {
+        Set<Long> connected = new HashSet<>(connections.findConnectedUserIds(userId));
+        List<ChatSummaryResponse> result = new ArrayList<>();
+        for (ChatMessage last : messages.findLastMessagePerChat(userId)) {
+            Long partnerId = last.getSenderId().equals(userId) ? last.getReceiverId() : last.getSenderId();
+            if (connected.contains(partnerId)) {
+                // unreadCount is always 0 until read status is added in week 4.
+                result.add(new ChatSummaryResponse(partnerId, last.getText(),
+                        last.getSentAt().withOffsetSameInstant(ZoneOffset.UTC), 0));
+            }
+        }
+        return result;
+    }
+
+    // Unknown users and users that are not connected both give 404.
+    private void requireConnected(Long userId, Long otherId) {
+        if (userId.equals(otherId) || !connections.areConnected(userId, otherId)) {
+            throw new NotFoundException();
+        }
     }
 }

@@ -1,7 +1,7 @@
 package com.matchme.repository;
 
-import com.matchme.entity.Connection;
 import java.util.List;
+import com.matchme.entity.Connection;
 import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
@@ -18,6 +18,14 @@ public interface ConnectionRepository extends JpaRepository<Connection, Long> {
             """)
     boolean areConnected(Long userA, Long userB);
 
+        // The ids of everyone the user is connected to.
+    @Query("""
+            select case when c.requesterId = :userId then c.receiverId else c.requesterId end
+            from Connection c
+            where c.status = 'accepted'
+              and (c.requesterId = :userId or c.receiverId = :userId)
+            """)
+    List<Long> findConnectedUserIds(Long userId);
     // The connection or request between two users, in either direction (any status).
     @Query("""
             select c from Connection c
