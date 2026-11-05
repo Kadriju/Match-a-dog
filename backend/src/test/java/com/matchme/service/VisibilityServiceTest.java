@@ -163,4 +163,16 @@ class VisibilityServiceTest {
         Long dog = dog();
         assertDoesNotThrow(() -> visibilityService.requireVisible(adopter, dog));
     }
+
+     @Test
+    void dismissingTheSameUserTwiceSucceedsBothTimes() {
+        Long adopter = adopter();
+        Long dog = dog();
+
+        dismissalService.dismiss(adopter, dog);
+        // the dog is hidden now, but a repeated dismissal has already done its job
+        assertDoesNotThrow(() -> dismissalService.dismiss(adopter, dog));
+
+        assertFalse(visibilityService.canSee(adopter, dog));
+    }
 }
