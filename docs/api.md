@@ -260,7 +260,7 @@ The list is `[]` when the caller's profile is not complete (see "Profile complet
 { "userId": 40 }
 ```
 
-- **Response (204):** no body. A dismissed user is no longer recommended, so a second dismissal of the same user answers 404 like for any user the caller can't see.
+- **Response (204):** no body. Dismissing the same user twice also answers 204.
 - **Errors:** 400 `userId` missing or the caller's own id, 401 not logged in, 404 unknown or hidden user
 
 ## Profile picture (issue #21)

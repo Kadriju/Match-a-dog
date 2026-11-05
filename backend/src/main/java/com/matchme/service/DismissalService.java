@@ -21,7 +21,7 @@ public class DismissalService {
         if (userId.equals(targetId)) {
             throw new ValidationException("userId", "You cannot dismiss yourself");
         }
-     
+        
         if (dismissals.existsByAppUserIdAndDismissedUserId(userId, targetId)) {
             return;
         }
