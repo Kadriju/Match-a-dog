@@ -32,6 +32,12 @@ export function Header() {
                 Recommendations
               </Link>
               <Link
+                href="/chats"
+                className={buttonVariants({ variant: "ghost" })}
+              >
+                Chats
+              </Link>
+              <Link
                 href="/profile"
                 className={buttonVariants({ variant: "ghost" })}
               >

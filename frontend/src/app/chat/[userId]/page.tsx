@@ -1,0 +1,254 @@
+"use client";
+
+import Link from "next/link";
+import { useParams, useRouter } from "next/navigation";
+import {
+    Suspense,
+  useEffect,
+  useRef,
+  useState,
+  type FormEvent,
+  type ReactNode,
+} from "react";
+import { useAuth } from "@/components/auth-provider";
+import { Avatar } from "@/components/avatar";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { ApiError, getMessages, getUser, sendMessage } from "@/lib/api";
+import { formatDateTime } from "@/lib/format";
+import type { ChatMessage } from "@/types/chat";
+import type { UserSummary } from "@/types/user";
+
+
+const MAX_LENGTH = 1000;
+
+type State =
+  | { status: "loading" }
+  | { status: "error"; message: string }
+  | { status: "ready"; partner: UserSummary };
+
+// The page waits inside <Suspense> while the address part [userId] is read.
+export default function ChatPage() {
+  return (
+    <Suspense
+      fallback={
+        <Shell>
+          <p>Loading…</p>
+        </Shell>
+      }
+    >
+      <ChatView />
+    </Suspense>
+  );
+}
+
+function ChatView() {
+  const router = useRouter();
+  const { user: me } = useAuth();
+  const params = useParams<{ userId: string }>();
+  const userId = Number(params.userId);
+  const validId = Number.isInteger(userId) && userId >= 1;
+
+  const [state, setState] = useState<State>({ status: "loading" });
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [hasMore, setHasMore] = useState(false);
+  const [loadingOlder, setLoadingOlder] = useState(false);
+  const [text, setText] = useState("");
+  const [sending, setSending] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+  const bottomRef = useRef<HTMLDivElement>(null);
+
+  // Open the chat: the other user and the newest page of messages.
+  useEffect(() => {
+    if (!validId) return;
+    async function load() {
+      try {
+        const [partner, page] = await Promise.all([
+          getUser(userId),
+          getMessages(userId),
+        ]);
+        setMessages(page.messages);
+        setHasMore(page.hasMore);
+        setState({ status: "ready", partner });
+      } catch (err) {
+        if (err instanceof ApiError && err.status === 401) {
+          router.push("/login");
+          return;
+        }
+        if (err instanceof ApiError && err.status === 404) {
+          setState({
+            status: "error",
+            message:
+              "This chat does not exist. You can only chat with people you are connected with.",
+          });
+          return;
+        }
+        setState({ status: "error", message: "Could not load the chat." });
+      }
+    }
+    void load();
+  }, [userId, validId, router]);
+
+  // Scroll down when the newest message changes (opening the chat, sending).
+  // Loading older messages does not change it, so the page does not jump.
+  const lastId =
+    messages.length > 0 ? messages[messages.length - 1].id : null;
+  useEffect(() => {
+    bottomRef.current?.scrollIntoView({ block: "end" });
+  }, [lastId]);
+
+  async function handleLoadOlder() {
+    if (messages.length === 0) return;
+    setLoadingOlder(true);
+    setProblem(null);
+    try {
+      // "before" = id of the oldest message we have: no gaps, no duplicates.
+      const page = await getMessages(userId, messages[0].id);
+      setMessages((prev) => {
+        const known = new Set(prev.map((m) => m.id));
+        return [...page.messages.filter((m) => !known.has(m.id)), ...prev];
+      });
+      setHasMore(page.hasMore);
+    } catch {
+      setProblem("Could not load older messages. Try again.");
+    } finally {
+      setLoadingOlder(false);
+    }
+  }
+
+  async function handleSend(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const trimmed = text.trim();
+    if (!trimmed || sending) return;
+    setSending(true);
+    setProblem(null);
+    try {
+      const message = await sendMessage(userId, trimmed);
+      setMessages((prev) => [...prev, message]);
+      setText("");
+    } catch (err) {
+      setProblem(
+        err instanceof ApiError
+          ? err.message
+          : "Could not send the message. Try again.",
+      );
+    } finally {
+      setSending(false);
+    }
+  }
+
+  if (!validId) {
+    return (
+      <Shell>
+        <p>This chat does not exist.</p>
+      </Shell>
+    );
+  }
+
+  if (state.status === "loading") {
+    return (
+      <Shell>
+        <p>Loading…</p>
+      </Shell>
+    );
+  }
+
+  if (state.status === "error") {
+    return (
+      <Shell>
+        <p className="text-destructive" role="alert">
+          {state.message}
+        </p>
+        <Link href="/chats" className={buttonVariants({ variant: "outline" })}>
+          Back to my chats
+        </Link>
+      </Shell>
+    );
+  }
+
+  const { partner } = state;
+
+  return (
+    <Shell>
+      <div className="flex items-center gap-3">
+        <Link href="/chats" className={buttonVariants({ variant: "ghost" })}>
+          ← Chats
+        </Link>
+        <Avatar name={partner.name} pictureUrl={partner.pictureUrl} size="sm" />
+        <h1 className="truncate text-xl font-bold">{partner.name}</h1>
+      </div>
+
+      {hasMore && (
+        <Button
+          variant="outline"
+          onClick={() => void handleLoadOlder()}
+          disabled={loadingOlder}
+        >
+          {loadingOlder ? "Loading…" : "Load older messages"}
+        </Button>
+      )}
+
+      {messages.length === 0 ? (
+        <p>No messages yet. Say hello!</p>
+      ) : (
+        <ul className="space-y-3">
+          {messages.map((m) => {
+            const mine = m.senderId === me?.id;
+            return (
+              <li
+                key={m.id}
+                className={`flex flex-col ${mine ? "items-end" : "items-start"}`}
+              >
+                <p
+                  className={`max-w-[80%] whitespace-pre-wrap break-words rounded-2xl px-3 py-2 ${
+                    mine ? "bg-primary text-primary-foreground" : "bg-muted"
+                  }`}
+                >
+                  {m.text}
+                </p>
+                <time
+                  dateTime={m.sentAt}
+                  className="mt-1 text-xs text-muted-foreground"
+                >
+                  {formatDateTime(m.sentAt)}
+                </time>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+
+      <div ref={bottomRef} />
+
+      {problem && (
+        <p className="text-sm text-destructive" role="alert">
+          {problem}
+        </p>
+      )}
+
+      <form
+        onSubmit={(event) => void handleSend(event)}
+        className="sticky bottom-0 flex gap-2 bg-background py-3"
+      >
+        <input
+          value={text}
+          onChange={(event) => setText(event.target.value)}
+          maxLength={MAX_LENGTH}
+          aria-label="Message"
+          placeholder="Write a message…"
+          className="min-w-0 flex-1 rounded-md border bg-background px-3 py-2 text-sm"
+        />
+        <Button type="submit" disabled={sending || text.trim() === ""}>
+          Send
+        </Button>
+      </form>
+    </Shell>
+  );
+}
+
+function Shell({ children }: { children: ReactNode }) {
+  return (
+    <main className="mx-auto flex max-w-3xl flex-col gap-4 p-4 sm:p-6">
+      {children}
+    </main>
+  );
+}

@@ -11,6 +11,7 @@ import {
   mockRemovePicture,
   mockUploadPicture,
 } from "./mock-api";
+import { mockGetChats, mockGetMessages, mockSendMessage } from "./mock-chat-api";
 import {
   mockGetBio,
   mockGetProfile,
@@ -24,6 +25,7 @@ import {
   mockGetUserBio,
 } from "./mock-recommendations-api";
 import type { LoginRequest, Me, RegisterRequest } from "@/types/auth";
+import type { ChatMessage, ChatSummary, MessagePage } from "@/types/chat";
 import type { Bio, BioUpdate, Profile, ProfileUpdate } from "@/types/profile";
 import type { UserSummary } from "@/types/user";
 
@@ -174,6 +176,36 @@ export function uploadPicture(file: File): Promise<{ pictureUrl: string }> {
 export function removePicture(): Promise<void> {
   if (USE_MOCKS) return mockRemovePicture();
   return request<void>("/me/picture", { method: "DELETE" });
+}
+
+// ---- Chat ----
+
+// The chats of the logged-in user, most recently active first.
+export function getChats(): Promise<ChatSummary[]> {
+  if (USE_MOCKS) return mockGetChats();
+  return request<ChatSummary[]>("/chats");
+}
+
+// One page of the history, oldest first. Pass "before" (the id of the oldest
+// message you already have) to get the page before it.
+export function getMessages(
+  userId: number,
+  before?: number,
+): Promise<MessagePage> {
+  if (USE_MOCKS) return mockGetMessages(userId, before);
+  const query = before === undefined ? "" : `?before=${before}`;
+  return request<MessagePage>(`/chats/${userId}/messages${query}`);
+}
+
+export function sendMessage(
+  userId: number,
+  text: string,
+): Promise<ChatMessage> {
+  if (USE_MOCKS) return mockSendMessage(userId, text);
+  return request<ChatMessage>(`/chats/${userId}/messages`, {
+    method: "POST",
+    body: JSON.stringify({ text }),
+  });
 }
 
 // Turns a failed save into one line of text for the screen,
