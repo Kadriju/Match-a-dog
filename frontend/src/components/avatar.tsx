@@ -9,7 +9,7 @@ type AvatarProps = {
 };
 
 const SIZES = {
-    sm: { box: "size: 10", emoji: "text-lg" },
+    sm: { box: "size-10", emoji: "text-lg" },
     md: { box: "size-20", emoji: "text-3xl" },
 }
 
