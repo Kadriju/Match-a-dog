@@ -16,4 +16,9 @@ public final class SchoolRules {
                 ? ids
                 : List.copyOf(ids.subList(0, MAX_RECOMMENDATIONS));
     }
+
+    public static boolean canSeeProfile(boolean ownProfile, boolean recommended,
+                                        boolean connectedOrRequested) {
+        return ownProfile || recommended || connectedOrRequested;
+    }
 }
