@@ -86,6 +86,7 @@ A dog is never recommended, however well it scores, if:
 - the dog needs an experienced owner and this is the adopter's first dog
 - the adopter is away "long" and the dog can only be alone "short" (two steps apart on alone-time)
 - the adopter's activity is "low" and the dog's energy is "high" (two steps apart)
+- the adopter's activity is "high" and the dog's energy is "low", unless the adopter ticked "low" in the wanted energy levels (some active adopters choose a calm dog on purpose, so a match they asked for is never blocked)
 
 Dismissed users, existing connections and pending requests are also left out. The database knows these, so the engine receives them as a list of ids to exclude.
 
@@ -155,7 +156,7 @@ Only the matching tests (no database needed):
 
 ### How to test matching
 
-TODO: matches are between an adopter and a dog. Example good pair and poor pair to create in an empty system.
+The tests cover every case in `docs/matching-test-cases.md` and every rule the engine has. A good pair to try by hand in an empty system is Mari and Cookie, a poor one is Liis and Rocky (the four profiles are described in `docs/matching-test-cases.md`).
 
 ## Notes
 

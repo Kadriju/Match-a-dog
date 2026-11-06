@@ -263,4 +263,44 @@ class HardFiltersTest {
         adopter.activityLevel = "low";
         assertTrue(passes(adopter, dog));
     }
+
+     @Test
+    void unknownEnergyNeverRulesADogOutForAnActiveAdopter() {
+        DogBuilder dog = cookie();
+        dog.energyLevel = "unknown";
+        AdopterBuilder adopter = mari();
+        adopter.activityLevel = "high";
+        assertTrue(passes(adopter, dog));
+    }
+
+     @Test
+    void highActivityDoesNotPassALowEnergyDog() {
+        DogBuilder dog = cookie();
+        dog.energyLevel = "low";
+        AdopterBuilder adopter = mari();
+        adopter.activityLevel = "high";
+        assertFalse(passes(adopter, dog));
+    }
+
+    @Test
+    void highActivityPassesALowEnergyDogWhenTheAdopterAskedForOne() {
+        DogBuilder dog = cookie();
+        dog.energyLevel = "low";
+        AdopterBuilder adopter = mari();
+        adopter.activityLevel = "high";
+        adopter.wantedEnergyLevels = Set.of("medium", "low");
+        assertTrue(passes(adopter, dog));
+    }
+
+    @Test
+    void oneStepApartOnTheActiveSideStillPasses() {
+        AdopterBuilder adopter = mari();
+        adopter.activityLevel = "high";
+        assertTrue(passes(adopter, cookie()));
+
+        DogBuilder lowEnergy = cookie();
+        lowEnergy.energyLevel = "low";
+        AdopterBuilder medium = mari();
+        assertTrue(passes(medium, lowEnergy));
+    }
 }

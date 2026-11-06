@@ -52,6 +52,11 @@ public final class HardFilters {
         if (is(adopter.activityLevel(), "low") && is(dog.energyLevel(), "high")) {
             return false;
         }
+        if (is(adopter.activityLevel(), "high") && is(dog.energyLevel(), "low")
+                && (adopter.wantedEnergyLevels() == null
+                    || !adopter.wantedEnergyLevels().contains("low"))) {
+            return false;
+        }
         return true;
     }
 
