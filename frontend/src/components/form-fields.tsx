@@ -19,34 +19,37 @@ export function Section({ title, children }: { title: string; children: ReactNod
   );
 }
 
-// A label plus the field it belongs to (linked with the same id).
 export function Field({
-  name, id, children,
+  name, id, invalid, children,
 }: {
   name: string;
   id: string;
+  invalid?: boolean; // true = required and still empty
   children: ReactNode;
 }) {
   return (
     <div className="space-y-2">
       <Label htmlFor={id}>{name}</Label>
       {children}
+      {invalid && <p className="text-sm text-destructive">Required</p>}
     </div>
   );
 }
 
 export function TextField({
-  name, value, onChange,
+  name, value, onChange, invalid,
 }: {
   name: string;
   value: string | null;
   onChange: (v: string | null) => void;
+  invalid?: boolean;
 }) {
   const id = useId();
   return (
-    <Field name={name} id={id}>
+    <Field name={name} id={id} invalid={invalid}>
       <Input
         id={id}
+        aria-invalid={invalid || undefined}
         value={value ?? ""}
         onChange={(e) => onChange(e.target.value === "" ? null : e.target.value)}
       />
@@ -55,21 +58,23 @@ export function TextField({
 }
 
 export function NumberField({
-  name, value, onChange, hint,
+  name, value, onChange, hint, invalid,
 }: {
   name: string;
   value: number | null;
   onChange: (v: number | null) => void;
   hint?: string; // small grey text under the field
+  invalid?: boolean;
 }) {
   const id = useId();
   return (
-    <Field name={name} id={id}>
+    <Field name={name} id={id} invalid={invalid}>
       <Input
         id={id}
         type="number"
         min={0}
         step={1}
+        aria-invalid={invalid || undefined}
         value={value ?? ""}
         onChange={(e) => onChange(e.target.value === "" ? null : Number(e.target.value))}
       />
@@ -79,19 +84,21 @@ export function NumberField({
 }
 
 export function TextAreaField({
-  name, value, onChange,
+  name, value, onChange, invalid,
 }: {
   name: string;
   value: string | null;
   onChange: (v: string | null) => void;
+  invalid?: boolean;
 }) {
   const id = useId();
   return (
-    <Field name={name} id={id}>
+    <Field name={name} id={id} invalid={invalid}>
       <textarea
         id={id}
         rows={4}
-        className={controlClass}
+        aria-invalid={invalid || undefined}
+        className={`${controlClass} ${invalid ? "border-destructive" : ""}`}
         value={value ?? ""}
         onChange={(e) => onChange(e.target.value === "" ? null : e.target.value)}
       />
@@ -101,20 +108,22 @@ export function TextAreaField({
 
 // A drop-down list. `options` are the exact allowed values from values.ts.
 export function SelectField<T extends string>({
-  name, value, options, labels, onChange,
+  name, value, options, labels, onChange, invalid,
 }: {
   name: string;
   value: T | null;
   options: readonly T[];
   labels?: Record<string, string>;
   onChange: (v: T | null) => void;
+  invalid?: boolean;
 }) {
   const id = useId();
   return (
-    <Field name={name} id={id}>
+    <Field name={name} id={id} invalid={invalid}>
       <select
         id={id}
-        className={controlClass}
+        aria-invalid={invalid || undefined}
+        className={`${controlClass} ${invalid ? "border-destructive" : ""}`}
         value={value ?? ""}
         onChange={(e) => {
           const picked = options.find((o) => o === e.target.value);
@@ -134,20 +143,23 @@ export function SelectField<T extends string>({
 
 // Several tick boxes; the user may pick more than one.
 export function CheckboxGroup<T extends string>({
-  name, values, options, labels, onChange,
+  name, values, options, labels, onChange, invalid,
 }: {
   name: string;
   values: T[];
   options: readonly T[];
   labels?: Record<string, string>;
   onChange: (v: T[]) => void;
+  invalid?: boolean;
 }) {
   function toggle(o: T) {
     onChange(values.includes(o) ? values.filter((v) => v !== o) : [...values, o]);
   }
   return (
     <fieldset className="space-y-2">
-      <legend className="text-sm font-medium">{name}</legend>
+      <legend className={`text-sm font-medium ${invalid ? "text-destructive" : ""}`}>
+        {name}
+      </legend>
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
         {options.map((o) => (
           <label key={o} className="flex items-center gap-2 text-sm">
@@ -161,6 +173,7 @@ export function CheckboxGroup<T extends string>({
           </label>
         ))}
       </div>
+      {invalid && <p className="text-sm text-destructive">Pick at least one</p>}
     </fieldset>
   );
 }
