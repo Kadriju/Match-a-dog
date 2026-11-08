@@ -47,14 +47,26 @@ function factsFor(bio: Bio): Fact[] {
     .map(([name, value]) => ({ name, value }));
 }
 
+// "sent" = the request was sent (or one already existed).
+export type ConnectState = "idle" | "sending" | "sent";
+
 type CardProps = {
   user: UserSummary;
   bio: Bio;
   busy: boolean; // true while the dismiss call is running
+  connectState: ConnectState;
+  onConnect: () => void;
   onDismiss: () => void;
 };
 
-export function RecommendationCard({ user, bio, busy, onDismiss }: CardProps) {
+export function RecommendationCard({
+  user,
+  bio,
+  busy,
+  connectState,
+  onConnect,
+  onDismiss,
+}: CardProps) {
   const facts = factsFor(bio);
 
   return (
@@ -74,9 +86,15 @@ export function RecommendationCard({ user, bio, busy, onDismiss }: CardProps) {
       </div>
 
       <div className="flex gap-2 sm:flex-col">
-        {/* Connecting is built in week 3. */}
-        <Button disabled title="Connecting comes in week 3">
-          Connect
+        <Button
+          onClick={onConnect}
+          disabled={busy || connectState !== "idle"}
+        >
+          {connectState === "sent"
+            ? "Request sent"
+            : connectState === "sending"
+              ? "Sending…"
+              : "Connect"}
         </Button>
         <Button variant="outline" onClick={onDismiss} disabled={busy}>
           Dismiss

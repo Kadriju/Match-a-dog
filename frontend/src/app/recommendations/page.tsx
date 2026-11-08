@@ -3,7 +3,10 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
-import { RecommendationCard } from "@/components/recommendation-card";
+import {
+  RecommendationCard,
+  type ConnectState,
+} from "@/components/recommendation-card";
 import { buttonVariants } from "@/components/ui/button";
 import {
   ApiError,
@@ -12,6 +15,7 @@ import {
   getRecommendationIds,
   getUser,
   getUserBio,
+  sendConnectionRequest,
 } from "@/lib/api";
 import type { Bio } from "@/types/profile";
 import type { Me } from "@/types/auth";
@@ -36,6 +40,9 @@ export default function RecommendationsPage() {
   const [state, setState] = useState<State>({ status: "loading" });
   const [dismissing, setDismissing] = useState<number | null>(null);
   const [dismissError, setDismissError] = useState<string | null>(null);
+  const [connectError, setConnectError] = useState<string | null>(null);
+  // Connect button state per user id. Missing = "idle".
+  const [connect, setConnect] = useState<Record<number, ConnectState>>({});
 
   useEffect(() => {
     async function load() {
@@ -88,6 +95,27 @@ export default function RecommendationsPage() {
     }
   }
 
+  async function handleConnect(id: number) {
+    setConnect((c) => ({ ...c, [id]: "sending" }));
+    setConnectError(null);
+    try {
+      await sendConnectionRequest(id);
+      setConnect((c) => ({ ...c, [id]: "sent" }));
+    } catch (err) {
+      // 409 = a request already exists, so for the user it is "sent".
+      if (err instanceof ApiError && err.status === 409) {
+        setConnect((c) => ({ ...c, [id]: "sent" }));
+        return;
+      }
+      setConnect((c) => ({ ...c, [id]: "idle" }));
+      setConnectError(
+        err instanceof ApiError
+          ? err.message
+          : "Could not send the request. Try again.",
+      );
+    }
+  }
+
   if (state.status === "loading") {
     return (
       <Shell>
@@ -134,6 +162,11 @@ export default function RecommendationsPage() {
           {dismissError}
         </p>
       )}
+      {connectError && (
+        <p className="text-sm text-destructive" role="alert">
+          {connectError}
+        </p>
+      )}
       <ul className="space-y-4">
         {state.entries.map(({ user, bio }) => (
           <li key={user.id}>
@@ -141,6 +174,8 @@ export default function RecommendationsPage() {
               user={user}
               bio={bio}
               busy={dismissing === user.id}
+              connectState={connect[user.id] ?? "idle"}
+              onConnect={() => void handleConnect(user.id)}
               onDismiss={() => void handleDismiss(user.id)}
             />
           </li>
