@@ -13,6 +13,14 @@ import {
 } from "./mock-api";
 import { mockGetChats, mockGetMessages, mockSendMessage } from "./mock-chat-api";
 import {
+  mockAcceptRequest,
+  mockDisconnect,
+  mockGetConnectionIds,
+  mockGetIncomingRequestIds,
+  mockRejectRequest,
+  mockSendConnectionRequest,
+} from "./mock-connections-api";
+import {
   mockGetBio,
   mockGetProfile,
   mockUpdateBio,
@@ -176,6 +184,49 @@ export function uploadPicture(file: File): Promise<{ pictureUrl: string }> {
 export function removePicture(): Promise<void> {
   if (USE_MOCKS) return mockRemovePicture();
   return request<void>("/me/picture", { method: "DELETE" });
+}
+
+// ---- Connections ----
+
+// Ids of the users the logged-in user is connected with, newest first.
+export function getConnectionIds(): Promise<number[]> {
+  if (USE_MOCKS) return mockGetConnectionIds();
+  return request<number[]>("/connections");
+}
+
+// Ids of the users who sent the logged-in user a request, newest first.
+export function getIncomingRequestIds(): Promise<number[]> {
+  if (USE_MOCKS) return mockGetIncomingRequestIds();
+  return request<number[]>("/connections/requests");
+}
+
+// 409 when a request already exists (either direction) or already connected.
+export function sendConnectionRequest(userId: number): Promise<void> {
+  if (USE_MOCKS) return mockSendConnectionRequest(userId);
+  return request<void>("/connections/requests", {
+    method: "POST",
+    body: JSON.stringify({ userId }),
+  });
+}
+
+// userId = the user who sent the request.
+export function acceptRequest(userId: number): Promise<void> {
+  if (USE_MOCKS) return mockAcceptRequest(userId);
+  return request<void>(`/connections/requests/${userId}/accept`, {
+    method: "POST",
+  });
+}
+
+export function rejectRequest(userId: number): Promise<void> {
+  if (USE_MOCKS) return mockRejectRequest(userId);
+  return request<void>(`/connections/requests/${userId}/reject`, {
+    method: "POST",
+  });
+}
+
+export function disconnect(userId: number): Promise<void> {
+  if (USE_MOCKS) return mockDisconnect(userId);
+  return request<void>(`/connections/${userId}`, { method: "DELETE" });
 }
 
 // ---- Chat ----
