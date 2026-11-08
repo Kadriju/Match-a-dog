@@ -206,10 +206,10 @@ function ProfileEditor({
             </Link>
           </div>
         )}
-        {outcome === "again" && (
-          <div className="space-y-1">
+              {outcome === "again" && (
+          <div className="space-y-3">
             <p className="text-sm font-medium text-primary">Changes saved</p>
-            <Link href="/recommendations" className="text-sm underline">
+            <Link href="/recommendations" className={buttonVariants()}>
               See your updated matches
             </Link>
           </div>
