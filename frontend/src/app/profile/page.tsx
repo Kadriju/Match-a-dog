@@ -1,12 +1,15 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { AdopterForm, toFormState as toAdopterState } from "@/components/adopter-form";
 import { useAuth } from "@/components/auth-provider";
+import { Confetti } from "@/components/confetti";
 import { DogForm, toFormState as toDogState } from "@/components/dog-form";
 import { PictureControl } from "@/components/picture-control";
 import { SaveBar, Section, SelectField, TextAreaField, TextField } from "@/components/form-fields";
+import { buttonVariants } from "@/components/ui/button";
 import {
   ApiError, errorText, getMe, getMyBio, getMyProfile, updateMyBio, updateMyProfile,
 } from "@/lib/api";
@@ -17,7 +20,11 @@ import { EMPTY_DOG_BIO, type DogBio, type DogBioUpdate } from "@/types/dog";
 import type { Bio, Profile } from "@/types/profile";
 import { COUNTRIES, type Country } from "@/types/values";
 
-type Loaded = { role: Role; profile: Profile; bio: Bio };
+type Loaded = { role: Role; profile: Profile; bio: Bio; profileComplete: boolean };
+
+// What we show after a successful Save:
+// "first" = the profile just became complete, "again" = a later save.
+type Outcome = "first" | "again" | null;
 
 export default function ProfilePage() {
   const router = useRouter();
@@ -27,9 +34,9 @@ export default function ProfilePage() {
   useEffect(() => {
     async function load() {
       try {
-        const { role } = await getMe();
+        const { role, profileComplete } = await getMe();
         const [profile, bio] = await Promise.all([getMyProfile(), getMyBio()]);
-        setData({ role, profile, bio });
+        setData({ role, profile, bio, profileComplete });
       } catch (err) {
         if (err instanceof ApiError && err.status === 401) {
           router.push("/login");
@@ -48,20 +55,26 @@ export default function ProfilePage() {
     <main className="mx-auto max-w-3xl space-y-8 p-4 sm:p-6">
       <h1 className="text-2xl font-bold">My profile</h1>
       <PictureControl />
-      <ProfileEditor role={data.role} initialProfile={data.profile} initialBio={data.bio} />
+      <ProfileEditor
+        role={data.role}
+        initialProfile={data.profile}
+        initialBio={data.bio}
+        initialComplete={data.profileComplete}
+      />
     </main>
   );
 }
 
 // "About me" + the adopter or dog part, with ONE Save button at the end.
 function ProfileEditor({
-  role, initialProfile, initialBio,
+  role, initialProfile, initialBio, initialComplete,
 }: {
   role: Role;
   initialProfile: Profile;
   initialBio: Bio;
+  initialComplete: boolean;
 }) {
-  const { refresh } = useAuth();
+  const { user, refresh } = useAuth();
   const [about, setAbout] = useState(initialProfile);
   const [adopterBio, setAdopterBio] = useState<AdopterBioUpdate>(() =>
     role === "adopter" ? toAdopterState(initialBio as AdopterBio) : EMPTY_ADOPTER_BIO,
@@ -73,8 +86,10 @@ function ProfileEditor({
   const [countriesTouched, setCountriesTouched] = useState(false);
   // true after a Save click with empty required fields: only then we mark them
   const [tried, setTried] = useState(false);
+  // was the profile already complete before this Save?
+  const [wasComplete, setWasComplete] = useState(initialComplete);
   const [saving, setSaving] = useState(false);
-  const [saved, setSaved] = useState(false);
+  const [outcome, setOutcome] = useState<Outcome>(null);
   const [error, setError] = useState<string | null>(null);
 
   // While no country is saved and the user hasn't touched the list, the country from
@@ -104,7 +119,7 @@ function ProfileEditor({
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
-    setSaved(false);
+    setOutcome(null);
     setError(null);
 
     // Something required is empty: save nothing, mark the fields.
@@ -133,7 +148,11 @@ function ProfileEditor({
 
       setTried(false);
       await refresh();
-      setSaved(true);
+
+      // Ask the backend if the profile is complete now.
+      const me = await getMe();
+      setOutcome(me.profileComplete && !wasComplete ? "first" : "again");
+      setWasComplete(me.profileComplete);
     } catch (err) {
       setError(errorText(err));
     } finally {
@@ -142,8 +161,8 @@ function ProfileEditor({
   }
 
   return (
-    // onChange on the form hears every edit: the old "Changes saved" disappears.
-    <form onSubmit={onSubmit} onChange={() => setSaved(false)} className="space-y-6">
+    // onChange on the form hears every edit: the old message disappears.
+    <form onSubmit={onSubmit} onChange={() => setOutcome(null)} className="space-y-6">
       <Section title="About me">
         <TextAreaField name="About me" value={about.aboutMe}
           invalid={keys.includes("aboutMe")}
@@ -165,7 +184,7 @@ function ProfileEditor({
           onCountriesChange={(c) => {
             setCountriesTouched(true);
             setAdopterBio({ ...adopterBio, adoptionCountries: c });
-            setSaved(false);
+            setOutcome(null);
           }}
           missing={keys}
         />
@@ -174,7 +193,27 @@ function ProfileEditor({
       )}
 
       <SaveBar saving={saving} error={problemText ?? error}>
-        {saved && <p className="text-sm text-primary">Changes saved</p>}
+        {outcome === "first" && <Confetti />}
+        {outcome === "first" && (
+          <div className="space-y-3 rounded-xl border bg-card p-4 shadow-sm sm:p-6">
+            <p className="text-lg font-semibold">
+              {role === "adopter"
+                ? "Oh my dog, you're all set! Let's find your new best friend."
+                : `Oh my dog, you're all set! ${user?.name ?? "Your dog"} is ready to meet new families.`}
+            </p>
+            <Link href="/recommendations" className={buttonVariants()}>
+              See my matches
+            </Link>
+          </div>
+        )}
+        {outcome === "again" && (
+          <div className="space-y-1">
+            <p className="text-sm font-medium text-primary">Changes saved</p>
+            <Link href="/recommendations" className="text-sm underline">
+              See your updated matches
+            </Link>
+          </div>
+        )}
       </SaveBar>
     </form>
   );
