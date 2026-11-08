@@ -201,24 +201,26 @@ export function CheckboxField({
   );
 }
 
+// The one Save button at the end of the profile. `error` is read out loud by screen
+// readers (role="alert"), `children` is the success message (role="status").
 export function SaveBar({
-  saving, saved, error,
+  saving, error, children,
 }: {
   saving: boolean;
-  saved: boolean;
   error: string | null;
+  children?: ReactNode;
 }) {
   return (
-    <div className="space-y-2">
+    <div className="space-y-3">
       <Button type="submit" disabled={saving}>
         {saving ? "Saving…" : "Save"}
       </Button>
-      {saved && <p className="text-sm text-primary">Saved ✓</p>}
       {error && (
         <p className="text-sm text-destructive" role="alert">
           {error}
         </p>
       )}
+      <div role="status">{children}</div>
     </div>
   );
 }
