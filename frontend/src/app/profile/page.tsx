@@ -65,6 +65,25 @@ export default function ProfilePage() {
   );
 }
 
+// The browser remembers, per user, that the celebration already happened.
+const celebratedKey = (id: string | number) => `match-me-celebrated-${id}`;
+
+function wasCelebrated(id: string | number): boolean {
+  try {
+    return localStorage.getItem(celebratedKey(id)) === "1";
+  } catch {
+    return false;
+  }
+}
+
+function markCelebrated(id: string | number) {
+  try {
+    localStorage.setItem(celebratedKey(id), "1");
+  } catch {
+    // storage may be blocked; then we simply celebrate again next time
+  }
+}
+
 // "About me" + the adopter or dog part, with ONE Save button at the end.
 function ProfileEditor({
   role, initialProfile, initialBio, initialComplete,
@@ -75,6 +94,7 @@ function ProfileEditor({
   initialComplete: boolean;
 }) {
   const { user, refresh } = useAuth();
+    const userId = user?.id;
   const [about, setAbout] = useState(initialProfile);
   const [adopterBio, setAdopterBio] = useState<AdopterBioUpdate>(() =>
     role === "adopter" ? toAdopterState(initialBio as AdopterBio) : EMPTY_ADOPTER_BIO,
@@ -151,7 +171,10 @@ function ProfileEditor({
 
       // Ask the backend if the profile is complete now.
       const me = await getMe();
-      setOutcome(me.profileComplete && !wasComplete ? "first" : "again");
+      const celebratedBefore = userId !== undefined && wasCelebrated(userId);
+      const isFirst = me.profileComplete && !wasComplete && !celebratedBefore;
+      if (me.profileComplete && userId !== undefined) markCelebrated(userId);
+      setOutcome(isFirst ? "first" : "again");
       setWasComplete(me.profileComplete);
     } catch (err) {
       setError(errorText(err));
