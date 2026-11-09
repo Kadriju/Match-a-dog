@@ -35,7 +35,7 @@ public class ChatController {
         return chatService.sendMessage(Long.valueOf(jwt.getSubject()), userId, request.text());
     }
 
-        @GetMapping("/chats")
+    @GetMapping("/chats")
     public List<ChatSummaryResponse> chats(@AuthenticationPrincipal Jwt jwt) {
         return chatService.listChats(Long.valueOf(jwt.getSubject()));
     }
@@ -46,5 +46,11 @@ public class ChatController {
                                        @RequestParam(name = "before", required = false) Long before,
                                        @RequestParam(name = "size", required = false) Integer size) {
         return chatService.getHistory(Long.valueOf(jwt.getSubject()), userId, before, size);
+    }
+
+    @PostMapping("/chats/{userId}/read")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void markRead(@AuthenticationPrincipal Jwt jwt, @PathVariable("userId") Long userId) {
+        chatService.markRead(Long.valueOf(jwt.getSubject()), userId);
     }
 }

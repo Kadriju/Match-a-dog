@@ -8,6 +8,8 @@ import com.matchme.exception.NotFoundException;
 import com.matchme.exception.ValidationException;
 import com.matchme.repository.ChatMessageRepository;
 import com.matchme.repository.ConnectionRepository;
+
+import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -81,12 +83,20 @@ public class ChatService {
         for (ChatMessage last : messages.findLastMessagePerChat(userId)) {
             Long partnerId = last.getSenderId().equals(userId) ? last.getReceiverId() : last.getSenderId();
             if (connected.contains(partnerId)) {
-                // unreadCount is always 0 until read status is added in week 4.
+                // unreadCount: messages from the partner to the caller that are not read yet
+                int unread = (int) messages.countUnread(partnerId, userId);
                 result.add(new ChatSummaryResponse(partnerId, last.getText(),
-                        last.getSentAt().withOffsetSameInstant(ZoneOffset.UTC), 0));
+                        last.getSentAt().withOffsetSameInstant(ZoneOffset.UTC), unread));
             }
         }
         return result;
+    }
+
+    // Marks every message from `otherId` to the user as read. Also fine when there was nothing.
+    @Transactional
+    public void markRead(Long userId, Long otherId) {
+        requireConnected(userId, otherId);
+        messages.markRead(otherId, userId, OffsetDateTime.now(ZoneOffset.UTC));
     }
 
     // Unknown users and users that are not connected both give 404.
