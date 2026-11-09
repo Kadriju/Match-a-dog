@@ -129,6 +129,12 @@ public class ChatService {
         }
     }
 
+    // How many messages from `otherId` the user has not read yet.
+    @Transactional(readOnly = true)
+    public int unreadFrom(Long userId, Long otherId) {
+        return (int) messages.countUnread(otherId, userId);
+    }
+
     // Unknown users and users that are not connected both give 404.
     private void requireConnected(Long userId, Long otherId) {
         if (userId.equals(otherId) || !connections.areConnected(userId, otherId)) {
