@@ -66,6 +66,26 @@ class ChatPushTargetTest {
         return id;
     }
 
+    @Autowired
+    private org.springframework.jdbc.core.JdbcTemplate jdbc;
+
+    @org.junit.jupiter.api.AfterEach
+    void removeTheTestUsers() {
+        // The test is not @Transactional (the push happens after the commit), so it cleans up itself.
+        // Only the users this test made: their e-mails end with @test.example and were made in the last minute.
+        String users = "select id from matching.app_user where email like '%@test.example'"
+                + " and date_created > now() - interval '1 minute'";
+        jdbc.update("delete from matching.chat_message where sender_id in (" + users + ") or receiver_id in (" + users + ")");
+        jdbc.update("delete from matching.connection where requester_id in (" + users + ") or receiver_id in (" + users + ")");
+        jdbc.update("delete from matching.dismissal where app_user_id in (" + users + ") or dismissed_user_id in (" + users + ")");
+        jdbc.update("delete from matching.adopter_country where app_user_id in (" + users + ")");
+        jdbc.update("delete from matching.adopter_preference where app_user_id in (" + users + ")");
+        jdbc.update("delete from matching.adopter_profile where app_user_id in (" + users + ")");
+        jdbc.update("delete from matching.dog_ideal_home where app_user_id in (" + users + ")");
+        jdbc.update("delete from matching.dog_profile where app_user_id in (" + users + ")");
+        jdbc.update("delete from matching.app_user where id in (" + users + ")");
+    }
+    
     @Test
     void aSentMessageIsPushedOnlyToTheReceiver() {
         Long sender = adopter();
