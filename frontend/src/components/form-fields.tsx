@@ -28,10 +28,14 @@ export function Field({
   children: ReactNode;
 }) {
   return (
-    <div className="space-y-2">
+    <div className="relative space-y-2">
       <Label htmlFor={id}>{name}</Label>
+      {invalid && (
+        <span className="absolute right-0 top-0 text-sm leading-none text-destructive">
+          Required
+        </span>
+      )}
       {children}
-      {invalid && <p className="text-sm text-destructive">Required</p>}
     </div>
   );
 }
@@ -63,12 +67,17 @@ export function NumberField({
   name: string;
   value: number | null;
   onChange: (v: number | null) => void;
-  hint?: string; // small grey text under the field
+  hint?: string; // small grey text on the label line, at the right
   invalid?: boolean;
 }) {
   const id = useId();
   return (
     <Field name={name} id={id} invalid={invalid}>
+      {hint && (
+        <span className="absolute right-0 top-0 text-sm leading-none text-muted-foreground">
+          {hint}
+        </span>
+      )}
       <Input
         id={id}
         type="number"
@@ -78,7 +87,6 @@ export function NumberField({
         value={value ?? ""}
         onChange={(e) => onChange(e.target.value === "" ? null : Number(e.target.value))}
       />
-      {hint && <p className="text-sm text-muted-foreground">{hint}</p>}
     </Field>
   );
 }
@@ -156,10 +164,15 @@ export function CheckboxGroup<T extends string>({
     onChange(values.includes(o) ? values.filter((v) => v !== o) : [...values, o]);
   }
   return (
-    <fieldset className="space-y-2">
+        <fieldset className="relative space-y-2">
       <legend className={`text-sm font-medium ${invalid ? "text-destructive" : ""}`}>
         {name}
       </legend>
+            {invalid && (
+        <span className="absolute right-0 top-0 text-sm leading-none text-destructive">
+          Required
+        </span>
+      )}
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
         {options.map((o) => (
           <label key={o} className="flex items-center gap-2 text-sm">
@@ -173,7 +186,6 @@ export function CheckboxGroup<T extends string>({
           </label>
         ))}
       </div>
-      {invalid && <p className="text-sm text-destructive">Pick at least one</p>}
     </fieldset>
   );
 }
@@ -201,8 +213,6 @@ export function CheckboxField({
   );
 }
 
-// The one Save button at the end of the profile. `error` is read out loud by screen
-// readers (role="alert"), `children` is the success message (role="status").
 export function SaveBar({
   saving, error, children,
 }: {
@@ -215,11 +225,13 @@ export function SaveBar({
       <Button type="submit" disabled={saving}>
         {saving ? "Saving…" : "Save"}
       </Button>
-      {error && (
-        <p className="text-sm text-destructive" role="alert">
-          {error}
-        </p>
-      )}
+            <div className="min-h-24">
+        {error && (
+          <p className="text-sm text-destructive" role="alert">
+            {error}
+          </p>
+        )}
+      </div>
       <div role="status">{children}</div>
     </div>
   );

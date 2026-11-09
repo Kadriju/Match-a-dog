@@ -9,7 +9,7 @@ import { Confetti } from "@/components/confetti";
 import { DogForm, toFormState as toDogState } from "@/components/dog-form";
 import { PictureControl } from "@/components/picture-control";
 import { SaveBar, Section, SelectField, TextAreaField, TextField } from "@/components/form-fields";
-import { buttonVariants } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import {
   ApiError, errorText, getMe, getMyBio, getMyProfile, updateMyBio, updateMyProfile,
 } from "@/lib/api";
@@ -52,7 +52,7 @@ export default function ProfilePage() {
   if (!data) return <main className="p-6">Loading…</main>;
 
   return (
-    <main className="mx-auto max-w-3xl space-y-8 p-4 sm:p-6">
+    <main className="mx-auto w-full max-w-3xl space-y-8 p-4 sm:p-6">
       <h1 className="text-2xl font-bold">My profile</h1>
       <PictureControl />
       <ProfileEditor
@@ -192,29 +192,39 @@ function ProfileEditor({
         <DogForm bio={dogBio} onChange={setDogBio} missing={keys} />
       )}
 
-      <SaveBar saving={saving} error={problemText ?? error}>
-        {outcome === "first" && <Confetti />}
-        {outcome === "first" && (
-          <div className="space-y-3 rounded-xl border bg-card p-4 shadow-sm sm:p-6">
-            <p className="text-lg font-semibold">
-              {role === "adopter"
-                ? "Oh my dog, you're all set! Let's find your new best friend."
-                : `Oh my dog, you're all set! ${user?.name ?? "Your dog"} is ready to meet new families.`}
-            </p>
-            <Link href="/recommendations" className={buttonVariants()}>
-              See my matches
-            </Link>
-          </div>
-        )}
-              {outcome === "again" && (
-          <div className="space-y-3">
-            <p className="text-sm font-medium text-primary">Changes saved</p>
-            <Link href="/recommendations" className={buttonVariants()}>
-              See your updated matches
-            </Link>
-          </div>
-        )}
-      </SaveBar>
+     <SaveBar saving={saving} error={problemText ?? error}>
+  {outcome === "first" && <Confetti />}
+  {outcome === "first" && (
+    <div className="fixed inset-x-4 top-1/2 z-50 mx-auto max-w-md -translate-y-1/2 space-y-4 rounded-xl border bg-card p-6 text-card-foreground shadow-lg">
+      <p className="text-lg font-semibold">
+        {role === "adopter"
+          ? "Oh my dog, you're all set! Let's find your new best friend."
+          : `Oh my dog, you're all set! ${user?.name ?? "Your dog"} is ready to meet new families.`}
+      </p>
+      <div className="flex flex-wrap gap-2">
+        <Link href="/recommendations" className={buttonVariants()}>
+          See my matches
+        </Link>
+        <Button type="button" variant="outline" onClick={() => setOutcome(null)}>
+          Close
+        </Button>
+      </div>
+    </div>
+  )}
+  {outcome === "again" && (
+    <div className="fixed inset-x-4 bottom-4 z-50 mx-auto max-w-md space-y-3 rounded-xl border bg-card p-4 text-card-foreground shadow-lg">
+      <p className="text-sm font-medium text-primary">Changes saved</p>
+      <div className="flex flex-wrap gap-2">
+        <Link href="/recommendations" className={buttonVariants()}>
+          See your updated matches
+        </Link>
+        <Button type="button" variant="outline" onClick={() => setOutcome(null)}>
+          Close
+        </Button>
+      </div>
+    </div>
+  )}
+</SaveBar>
     </form>
   );
 }
