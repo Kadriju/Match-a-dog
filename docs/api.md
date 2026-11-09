@@ -435,7 +435,25 @@ Real-time messages come over STOMP on a WebSocket. This issue only sets up the c
 - **Connect to:** `ws://localhost:8080/ws` (use the same host as `API_URL`, with `ws://` or `wss://` instead of `http://` or `https://`).
 - **Login:** the browser sends the same httpOnly JWT cookie as for the REST API, so the frontend sends no token. A connection without a valid cookie is refused.
 - **Subscribe to:** `/user/queue/messages`. Every user has their own queue, and a user only receives messages meant for them.
-- **Sending:** messages are not sent over the WebSocket. They are sent with `POST /chats/{userId}/messages`, and the saved message is then pushed to the receiver's queue (week 4).
+- **Sending:** messages are not sent over the WebSocket. They are sent with `POST /chats/{userId}/messages`, and the saved message is then pushed to the receiver (see below). The sender gets the saved message in the response, not over the WebSocket.
+
+### New message: `/user/queue/messages`
+
+When a user sends a message, the receiver gets it here, in the same shape as the `POST /chats/{userId}/messages` response. `senderId` tells which chat it belongs to.
+
+```json
+{ "id": 103, "senderId": 7, "text": "Hi! Is Luna still available?", "sentAt": "2026-11-01T09:31:00Z" }
+```
+
+### Unread change: `/user/queue/unread`
+
+When the number of unread messages from one user changes (a new message arrives, or the chat is read), the user gets this. `userId` is the user the messages come from, and `unreadCount` is the new number from that user.
+
+```json
+{ "userId": 7, "unreadCount": 3 }
+```
+
+The frontend can show the unread icon (any `unreadCount` above 0) and move the chat to the top of the list without a refresh. A user only receives what is meant for them.
 
 ## Template for each endpoint
 
