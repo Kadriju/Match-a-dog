@@ -42,7 +42,7 @@ export function missingDogFields(bio: DogBioUpdate): Missing[] {
   if (!h.needsYard) list.push({ key: "needsYard", label: "Needs a yard" });
   if (!h.needsExperiencedOwner) list.push({ key: "needsExperiencedOwner", label: "Needs an experienced owner" });
   if (!h.maxTimeAlone) list.push({ key: "maxTimeAlone", label: "Longest time alone" });
-  if (!h.noSmallKids) list.push({ key: "noSmallKids", label: "No small kids" });
+  if (!h.noSmallKids) list.push({ key: "noSmallKids", label: "Needs a home without small kids?" });
   if (!h.onlyPet) list.push({ key: "onlyPet", label: "Must be the only pet" });
   return list;
 }

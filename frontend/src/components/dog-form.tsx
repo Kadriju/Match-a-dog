@@ -100,7 +100,7 @@ export function DogForm({
             options={DOG_TIME_ALONE} labels={TIME_ALONE_LABELS}
             invalid={bad("maxTimeAlone")}
             onChange={(v) => setHome("maxTimeAlone", v)} />
-          <SelectField name="No small kids" value={h.noSmallKids} options={YES_NO_UNKNOWN}
+          <SelectField name="Needs a home without small kids?" value={h.noSmallKids} options={YES_NO_UNKNOWN}
             invalid={bad("noSmallKids")} onChange={(v) => setHome("noSmallKids", v)} />
           <SelectField name="Must be the only pet" value={h.onlyPet} options={YES_NO_UNKNOWN}
             invalid={bad("onlyPet")} onChange={(v) => setHome("onlyPet", v)} />
