@@ -19,6 +19,8 @@ import java.util.Set;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 
 @Service
@@ -30,11 +32,14 @@ public class ChatService {
 
     private final ConnectionRepository connections;
     private final ChatMessageRepository messages;
+    private final ChatPushService pushService;
 
-    public ChatService(ConnectionRepository connections, ChatMessageRepository messages) {
+    public ChatService(ConnectionRepository connections, ChatMessageRepository messages,
+                       ChatPushService pushService) {
         this.connections = connections;
         this.messages = messages;
-    }
+        this.pushService = pushService;
+        }
 
     // Saves a message from the sender to a connected user and returns it.
     @Transactional
@@ -48,7 +53,28 @@ public class ChatService {
         message.setSenderId(senderId);
         message.setReceiverId(receiverId);
         message.setText(trimmed);
-        return MessageResponse.from(messages.saveAndFlush(message));
+        MessageResponse saved = MessageResponse.from(messages.saveAndFlush(message));
+        // Push only after the message is committed, so the receiver never gets a message
+        // that is not in the database yet.
+        afterCommit(() -> {
+            pushService.pushMessage(receiverId, saved);
+            pushService.pushUnread(receiverId, senderId, (int) messages.countUnread(senderId, receiverId));
+        });
+        return saved;
+    }
+
+    // Runs the action after the current transaction has committed.
+    private static void afterCommit(Runnable action) {
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    action.run();
+                }
+            });
+        } else {
+            action.run();
+        }
     }
 
    // One page of the shared history, oldest first. `before` is a message id:
@@ -96,7 +122,11 @@ public class ChatService {
     @Transactional
     public void markRead(Long userId, Long otherId) {
         requireConnected(userId, otherId);
-        messages.markRead(otherId, userId, OffsetDateTime.now(ZoneOffset.UTC));
+        int marked = messages.markRead(otherId, userId, OffsetDateTime.now(ZoneOffset.UTC));
+        if (marked > 0) {
+            // the unread count from `otherId` is 0 now: tell the user (e.g. their other window)
+            afterCommit(() -> pushService.pushUnread(userId, otherId, 0));
+        }
     }
 
     // Unknown users and users that are not connected both give 404.
