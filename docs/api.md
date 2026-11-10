@@ -50,9 +50,9 @@ Our conventions:
 | GET | `/chats` | chat list, most recently active first | week 3 | agreed |
 | GET | `/chats/{userId}/messages` | one page of messages | week 3 | agreed |
 | POST | `/chats/{userId}/messages` | the saved message | week 3 | agreed |
-| POST | `/chats/{userId}/read` | nothing (marks the chat as read) | week 4 | agreed |
+| POST | `/chats/{userId}/read` | nothing (marks the chat as read) | #55 | done |
 
-Real-time delivery (WebSocket) is added here in week 4.
+Real-time delivery over the WebSocket is described under "WebSocket" below.
 
 ## Authentication (issue #2)
 
@@ -355,9 +355,9 @@ Disconnects from a connected user. The connection is deleted for both users, and
 - **Response (204):** no body.
 - **Errors:** 401 not logged in; 404 not connected to this user
 
-## Chat (week 3)
+## Chat
 
-Only connected users can chat. Both users see the same history. Messages are sent with `POST /chats/{userId}/messages` and saved. In week 4 the saved message is also pushed to the receiver in real time over the STOMP WebSocket (no polling), and read status is added.
+Only connected users can chat. Both users see the same history. Messages are sent with `POST /chats/{userId}/messages` and saved. The saved message is also pushed to the receiver in real time over the STOMP WebSocket (no polling), see "WebSocket" below.
 
 ### `GET /chats`
 
@@ -373,7 +373,7 @@ The chat list: one entry per connected user the caller has messages with, most r
 ]
 ```
 
-`lastMessageAt` is in UTC (ISO 8601). `unreadCount` is the number of messages from that user the caller hasn't read yet; it is always 0 until read status is added in week 4. Name and picture come from `GET /users/{id}`.
+`lastMessageAt` is in UTC (ISO 8601). `unreadCount` is the number of messages from that user the caller hasn't read yet. Name and picture come from `GET /users/{id}`.
 
 - **Errors:** 401 not logged in
 
@@ -420,22 +420,40 @@ To load older messages, call again with `before` = the id of the first message o
 
 - **Errors:** 400 empty or too long `text`; 401 not logged in; 404 unknown user or not connected
 
-### `POST /chats/{userId}/read` (week 4)
+### `POST /chats/{userId}/read`
 
-Marks every message from `{userId}` to the caller as read. The frontend calls it when the chat is opened, and when a new message arrives in an open chat.
+Marks every message from `{userId}` to the caller as read. The frontend calls it when the chat is opened, and when a new message arrives in an open chat. If something was marked, the unread change (`unreadCount` 0) is pushed to the caller's `/user/queue/unread`, so the caller's other windows update too.
 
 - **Who can call it:** a user connected to `{userId}`
 - **Response (204):** no body. Also 204 when there was nothing to mark.
 - **Errors:** 401 not logged in; 404 unknown user or not connected
 
-## WebSocket (issue #43)
+## WebSocket
 
-Real-time messages come over STOMP on a WebSocket. This issue only sets up the connection; the messages themselves are pushed in week 4.
+Real-time messages come over STOMP on a WebSocket. The browser connects once, and the server pushes new messages and unread changes to the user, so the frontend never has to poll.
 
 - **Connect to:** `ws://localhost:8080/ws` (use the same host as `API_URL`, with `ws://` or `wss://` instead of `http://` or `https://`).
 - **Login:** the browser sends the same httpOnly JWT cookie as for the REST API, so the frontend sends no token. A connection without a valid cookie is refused.
 - **Subscribe to:** `/user/queue/messages`. Every user has their own queue, and a user only receives messages meant for them.
-- **Sending:** messages are not sent over the WebSocket. They are sent with `POST /chats/{userId}/messages`, and the saved message is then pushed to the receiver's queue (week 4).
+- **Sending:** messages are not sent over the WebSocket. They are sent with `POST /chats/{userId}/messages`, and the saved message is then pushed to the receiver (see below). The sender gets the saved message in the response, not over the WebSocket.
+
+### New message: `/user/queue/messages`
+
+When a user sends a message, the receiver gets it here, in the same shape as the `POST /chats/{userId}/messages` response. `senderId` tells which chat it belongs to.
+
+```json
+{ "id": 103, "senderId": 7, "text": "Hi! Is Luna still available?", "sentAt": "2026-11-01T09:31:00Z" }
+```
+
+### Unread change: `/user/queue/unread`
+
+When the number of unread messages from one user changes (a new message arrives, or the chat is read), the user gets this. `userId` is the user the messages come from, and `unreadCount` is the new number from that user.
+
+```json
+{ "userId": 7, "unreadCount": 3 }
+```
+
+The frontend can show the unread icon (any `unreadCount` above 0) and move the chat to the top of the list without a refresh. A user only receives what is meant for them.
 
 ## Template for each endpoint
 

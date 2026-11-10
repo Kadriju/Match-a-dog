@@ -1,9 +1,12 @@
 package com.matchme.repository;
 
 import com.matchme.entity.ChatMessage;
+
+import java.time.OffsetDateTime;
 import java.util.List;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 
 public interface ChatMessageRepository extends JpaRepository<ChatMessage, Long> {
@@ -38,4 +41,19 @@ public interface ChatMessageRepository extends JpaRepository<ChatMessage, Long> 
             order by m.id desc
             """)
     List<ChatMessage> findLastMessagePerChat(Long userId);
+
+    // How many messages from `senderId` to `receiverId` are not read yet.
+    @Query("""
+            select count(m) from ChatMessage m
+            where m.senderId = :senderId and m.receiverId = :receiverId and m.readAt is null
+            """)
+    long countUnread(Long senderId, Long receiverId);
+
+    // Marks every unread message from `senderId` to `receiverId` as read. Returns how many.
+    @Modifying
+    @Query("""
+            update ChatMessage m set m.readAt = :readAt
+            where m.senderId = :senderId and m.receiverId = :receiverId and m.readAt is null
+            """)
+    int markRead(Long senderId, Long receiverId, OffsetDateTime readAt);
 }

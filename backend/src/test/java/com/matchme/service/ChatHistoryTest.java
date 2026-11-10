@@ -136,6 +136,7 @@ class ChatHistoryTest {
         assertEquals("Latest from dog one", chats.get(0).lastMessage());
         assertEquals(dogTwo, chats.get(1).userId());
         assertEquals("To dog two", chats.get(1).lastMessage());
-        assertEquals(0, chats.get(0).unreadCount());
+        assertEquals(1, chats.get(0).unreadCount());
+        assertEquals(0, chats.get(1).unreadCount());
     }
 }
