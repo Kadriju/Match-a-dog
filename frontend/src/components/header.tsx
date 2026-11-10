@@ -4,10 +4,12 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/components/auth-provider";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { useRealtime } from "@/components/realtime-provider";
 
 export function Header() {
   const { user, loading, logout } = useAuth();
   const router = useRouter();
+  const { hasUnread } = useRealtime();
 
   async function handleLogout() {
     await logout();
@@ -42,6 +44,15 @@ export function Header() {
                 className={buttonVariants({ variant: "ghost" })}
               >
                 Chats
+                {hasUnread && (
+                  <>
+                    <span
+                      className="ml-1 inline-block size-2 rounded-full bg-primary"
+                      aria-hidden="true"
+                    />
+                    <span className="sr-only">(unread messages)</span>
+                  </>
+                )}
               </Link>
               <Link
                 href="/profile"

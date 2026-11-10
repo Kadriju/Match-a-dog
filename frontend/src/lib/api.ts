@@ -259,6 +259,12 @@ export function sendMessage(
   });
 }
 
+// Marks the messages from this user as read (204). 404 if you are not connected.
+export function markChatRead(userId: number): Promise<void> {
+  if (USE_MOCKS) return Promise.resolve();
+  return request<void>(`/chats/${userId}/read`, { method: "POST" });
+}
+
 // Turns a failed save into one line of text for the screen,
 // including the field names the backend complained about.
 export function errorText(err: unknown): string {
