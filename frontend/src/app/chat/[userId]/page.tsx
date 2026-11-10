@@ -13,10 +13,13 @@ import {
 import { useAuth } from "@/components/auth-provider";
 import { Avatar } from "@/components/avatar";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { ApiError, getMessages, getUser, sendMessage } from "@/lib/api";
+import {
+  ApiError, getMessages, getUser, markChatRead, sendMessage,
+} from "@/lib/api";
 import { formatDateTime } from "@/lib/format";
 import type { ChatMessage } from "@/types/chat";
 import type { UserSummary } from "@/types/user";
+import { useRealtime } from "@/components/realtime-provider";
 
 
 const MAX_LENGTH = 1000;
@@ -44,6 +47,7 @@ export default function ChatPage() {
 function ChatView() {
   const router = useRouter();
   const { user: me } = useAuth();
+  const { subscribe } = useRealtime();
   const params = useParams<{ userId: string }>();
   const userId = Number(params.userId);
   const validId = Number.isInteger(userId) && userId >= 1;
@@ -69,6 +73,8 @@ function ChatView() {
         setMessages(page.messages);
         setHasMore(page.hasMore);
         setState({ status: "ready", partner });
+        // Opening the chat means the messages are read.
+        void markChatRead(userId).catch(() => {});
       } catch (err) {
         if (err instanceof ApiError && err.status === 401) {
           router.push("/login");
@@ -95,7 +101,36 @@ function ChatView() {
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ block: "end" });
   }, [lastId]);
-
+  // Live: a new message from the other user appears at once.
+  useEffect(() => {
+    if (!validId) return;
+    return subscribe({
+      onMessage: (message) => {
+        // A message from somebody else belongs to another chat.
+        if (message.senderId !== userId) return;
+        setMessages((prev) =>
+          prev.some((m) => m.id === message.id) ? prev : [...prev, message],
+        );
+        // The chat is open, so the new message is read right away.
+        void markChatRead(userId).catch(() => {});
+      },
+      // The connection came back after a break: fetch what we may have missed.
+      onResync: () => {
+        getMessages(userId)
+          .then((page) => {
+            setMessages((prev) => {
+              const known = new Set(prev.map((m) => m.id));
+              return [
+                ...prev,
+                ...page.messages.filter((m) => !known.has(m.id)),
+              ].sort((a, b) => a.id - b.id);
+            });
+          })
+          .catch(() => {});
+        void markChatRead(userId).catch(() => {});
+      },
+    });
+  }, [subscribe, userId, validId]);
   async function handleLoadOlder() {
     if (messages.length === 0) return;
     setLoadingOlder(true);
