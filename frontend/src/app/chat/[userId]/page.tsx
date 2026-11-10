@@ -252,8 +252,6 @@ function ChatView() {
         </ul>
       )}
 
-      <div ref={bottomRef} />
-
       {problem && (
         <p className="text-sm text-destructive" role="alert">
           {problem}
@@ -276,6 +274,8 @@ function ChatView() {
           Send
         </Button>
       </form>
+      
+       <div ref={bottomRef} />
     </Shell>
   );
 }
