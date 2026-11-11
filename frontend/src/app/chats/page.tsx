@@ -44,12 +44,15 @@ export default function ChatsPage() {
     stateRef.current = state;
   }, [state]);
 
-  // Open the page: load the chats.
+   // Open the page: load the chats.
   useEffect(() => {
+    let active = true;
     async function load() {
       try {
-        setState({ status: "ready", entries: await fetchEntries() });
+        const entries = await fetchEntries();
+        if (active) setState({ status: "ready", entries });
       } catch (err) {
+        if (!active) return;
         if (err instanceof ApiError && err.status === 401) {
           router.push("/login");
           return;
@@ -58,6 +61,12 @@ export default function ChatsPage() {
       }
     }
     void load();
+    // Leaving the page (it may stay alive in the background): forget what it
+    // showed, so coming back never shows the old list first.
+    return () => {
+      active = false;
+      setState({ status: "loading" });
+    };
   }, [router]);
 
   // Load again for the live updates. A failure keeps what is on the screen.

@@ -64,18 +64,21 @@ function ChatView() {
   // Open the chat: the other user and the newest page of messages.
   useEffect(() => {
     if (!validId) return;
+    let active = true;
     async function load() {
       try {
         const [partner, page] = await Promise.all([
           getUser(userId),
           getMessages(userId),
         ]);
+        if (!active) return;
         setMessages(page.messages);
         setHasMore(page.hasMore);
         setState({ status: "ready", partner });
         // Opening the chat means the messages are read.
         void markChatRead(userId).catch(() => {});
       } catch (err) {
+        if (!active) return;
         if (err instanceof ApiError && err.status === 401) {
           router.push("/login");
           return;
@@ -92,6 +95,14 @@ function ChatView() {
       }
     }
     void load();
+    // Leaving the chat (it may stay alive in the background): forget what it
+    // showed, so coming back never shows the old messages first.
+    return () => {
+      active = false;
+      setState({ status: "loading" });
+      setMessages([]);
+      setHasMore(false);
+    };
   }, [userId, validId, router]);
 
   // Scroll down when the newest message changes (opening the chat, sending).
