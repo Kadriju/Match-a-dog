@@ -253,15 +253,18 @@ export default function ConnectionsPage() {
   );
 }
 
-// One person: picture and name, buttons on the right.
+// One person: picture and name (links to the profile), buttons on the right.
 // On a phone the buttons go under the name.
 function UserRow({ user, children }: { user: UserSummary; children: ReactNode }) {
   return (
     <div className="flex flex-col gap-3 rounded-lg border p-3 sm:flex-row sm:items-center">
-      <div className="flex min-w-0 flex-1 items-center gap-3">
+      <Link
+        href={`/users/${user.id}`}
+        className="flex min-w-0 flex-1 items-center gap-3 hover:underline"
+      >
         <Avatar name={user.name} pictureUrl={user.pictureUrl} size="sm" />
         <span className="truncate font-semibold">{user.name}</span>
-      </div>
+      </Link>
       <div className="flex flex-wrap items-center gap-2">{children}</div>
     </div>
   );
