@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useState } from "react";
 import type { FormEvent } from "react";
 import { useAuth } from "@/components/auth-provider";
 import { Button } from "@/components/ui/button";
@@ -25,14 +25,29 @@ const NAME_ERRORS: Record<Role, string> = {
   dog: "Please enter your dog's name",
 };
 
+// The page waits inside <Suspense> while the address (?role=dog) is read.
 export default function RegisterPage() {
+  return (
+    <Suspense>
+      <RegisterForm />
+    </Suspense>
+  );
+}
+
+function RegisterForm() {
   const router = useRouter();
   const { refresh } = useAuth();
 
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [role, setRole] = useState<Role>(DEFAULT_ROLE);
+  // The start page buttons open /register?role=adopter or /register?role=dog.
+  const roleInAddress = useSearchParams().get("role");
+  let startRole: Role = DEFAULT_ROLE;
+  if (roleInAddress === "adopter" || roleInAddress === "dog") {
+    startRole = roleInAddress;
+  }
+  const [role, setRole] = useState<Role>(startRole);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState("");
   const [submitting, setSubmitting] = useState(false);
