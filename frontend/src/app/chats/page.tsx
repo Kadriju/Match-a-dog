@@ -131,10 +131,25 @@ export default function ChatsPage() {
     });
   }, [subscribe, reload]);
 
-  if (state.status === "loading") {
+    if (state.status === "loading") {
     return (
       <Shell>
-        <p>Loading…</p>
+        <div role="status" className="space-y-3">
+          <span className="sr-only">Loading your chats…</span>
+          {[0, 1, 2].map((i) => (
+            <div
+              key={i}
+              aria-hidden="true"
+              className="flex h-[88px] items-center gap-3 rounded-2xl bg-card p-4 shadow-md motion-safe:animate-pulse"
+            >
+              <div className="size-10 shrink-0 rounded-full bg-soft-beige" />
+              <div className="flex-1 space-y-2">
+                <div className="h-4 w-1/3 rounded bg-soft-beige" />
+                <div className="h-3 w-2/3 rounded bg-soft-beige" />
+              </div>
+            </div>
+          ))}
+        </div>
       </Shell>
     );
   }
@@ -142,9 +157,9 @@ export default function ChatsPage() {
   if (state.status === "error") {
     return (
       <Shell>
-        <p className="text-destructive" role="alert">
-          {state.message}
-        </p>
+        <Notice tint="bg-soft-peach" icon={alertIcon} title="Something went wrong" alert>
+          <p className="text-muted-foreground">{state.message}</p>
+        </Notice>
       </Shell>
     );
   }
@@ -152,55 +167,148 @@ export default function ChatsPage() {
   if (state.entries.length === 0) {
     return (
       <Shell>
-        <p>No chats yet. When you are connected with someone, you can chat here.</p>
+        <Notice tint="bg-powder-blue" icon={bubbleIcon} title="No chats yet">
+          <p className="text-muted-foreground">
+            When you are connected with someone, you can chat here.
+          </p>
+          <Link href="/recommendations" className={mainButton}>
+            Find your match
+          </Link>
+        </Notice>
       </Shell>
     );
   }
 
   return (
     <Shell>
-      <ul className="space-y-2">
-        {state.entries.map(({ chat, user }) => (
-          <li key={chat.userId}>
-            <Link
-              href={`/chat/${chat.userId}`}
-              className="flex items-center gap-3 rounded-lg border p-3 hover:bg-muted"
-            >
-              <Avatar name={user.name} pictureUrl={user.pictureUrl} size="sm" />
-              <div className="min-w-0 flex-1">
-                <div className="flex items-baseline justify-between gap-2">
-                  <span className="truncate font-semibold">{user.name}</span>
-                  <time
-                    dateTime={chat.lastMessageAt}
-                    className="shrink-0 text-xs text-muted-foreground"
+      <ul className="space-y-3">
+        {state.entries.map(({ chat, user }) => {
+          const unread = chat.unreadCount > 0;
+          return (
+            <li key={chat.userId}>
+              <Link
+                href={`/chat/${chat.userId}`}
+                className="flex min-h-[72px] items-center gap-3 rounded-2xl bg-card p-4 shadow-md transition-colors hover:bg-soft-beige"
+              >
+                <Avatar name={user.name} pictureUrl={user.pictureUrl} size="sm" />
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-baseline justify-between gap-2">
+                    <span
+                      className={`truncate ${unread ? "font-bold" : "font-semibold"}`}
+                    >
+                      {user.name}
+                    </span>
+                    <time
+                      dateTime={chat.lastMessageAt}
+                      className="shrink-0 text-xs text-muted-foreground"
+                    >
+                      {formatDateTime(chat.lastMessageAt)}
+                    </time>
+                  </div>
+                  <p
+                    className={`truncate text-sm ${
+                      unread
+                        ? "font-medium text-foreground"
+                        : "text-muted-foreground"
+                    }`}
                   >
-                    {formatDateTime(chat.lastMessageAt)}
-                  </time>
+                    {chat.lastMessage}
+                  </p>
                 </div>
-                <p className="truncate text-sm text-muted-foreground">
-                  {chat.lastMessage}
-                </p>
-              </div>
-              {chat.unreadCount > 0 && (
-                <span
-                  className="shrink-0 rounded-full bg-primary px-2 py-0.5 text-xs text-primary-foreground"
-                  aria-label={`${chat.unreadCount} unread messages`}
-                >
-                  {chat.unreadCount}
-                </span>
-              )}
-            </Link>
-          </li>
-        ))}
+                {unread && (
+                  <span
+                    className="flex h-6 min-w-6 shrink-0 items-center justify-center rounded-full bg-primary px-1.5 text-xs font-semibold text-primary-foreground"
+                    aria-label={`${chat.unreadCount} unread messages`}
+                  >
+                    {chat.unreadCount}
+                  </span>
+                )}
+              </Link>
+            </li>
+          );
+        })}
       </ul>
     </Shell>
   );
 }
 
+// The main button of the mockup: deep green with a darker "pressable" edge.
+const mainButton =
+  "inline-flex h-12 items-center justify-center rounded-xl bg-primary px-6 font-semibold text-primary-foreground shadow-[0_4px_0_var(--color-deep-green-teal)] active:translate-y-0.5 active:shadow-[0_2px_0_var(--color-deep-green-teal)]";
+
+const bubbleIcon = (
+  <svg
+    aria-hidden="true"
+    width="20"
+    height="20"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+  >
+    <path d="M4 5h16v11H9l-5 4z" />
+  </svg>
+);
+
+const alertIcon = (
+  <svg
+    aria-hidden="true"
+    width="20"
+    height="20"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+  >
+    <circle cx="12" cy="12" r="9" />
+    <path d="M12 8v5M12 16.5v.01" />
+  </svg>
+);
+
+// A friendly card for empty and error states: small icon in a pastel square,
+// a title and some text, like the "How it works" cards of the mockup.
+function Notice({
+  tint,
+  icon,
+  title,
+  alert,
+  children,
+}: {
+  tint: string;
+  icon: ReactNode;
+  title: string;
+  alert?: boolean;
+  children?: ReactNode;
+}) {
+  return (
+    <div
+      role={alert ? "alert" : undefined}
+      className="flex flex-col items-start gap-3 rounded-2xl bg-card p-6 shadow-md"
+    >
+      <div
+        className={`flex size-10 items-center justify-center rounded-[10px] text-foreground ${tint}`}
+      >
+        {icon}
+      </div>
+      <h2 className="text-lg font-semibold">{title}</h2>
+      {children}
+    </div>
+  );
+}
+
 function Shell({ children }: { children: ReactNode }) {
   return (
-    <main className="mx-auto max-w-3xl space-y-6 p-4 sm:p-6">
-      <h1 className="text-2xl font-bold">Your chats</h1>
+    <main className="mx-auto w-full max-w-3xl space-y-6 p-4 sm:p-6">
+      <div>
+        <p className="font-kalam text-xl font-bold text-logo-frame">Say hello</p>
+        <h1 className="text-3xl font-bold">
+          Your <span className="font-kalam text-deep-green">chats</span>
+        </h1>
+      </div>
       {children}
     </main>
   );
