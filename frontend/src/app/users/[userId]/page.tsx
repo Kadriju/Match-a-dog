@@ -19,6 +19,9 @@ import { bioFacts } from "@/lib/bio-facts";
 import type { Bio, Profile } from "@/types/profile";
 import type { UserSummary } from "@/types/user";
 
+// How the logged-in user is linked to this profile.
+// "other" = recommended, or a request we sent ourselves (the backend has no
+// list of sent requests, so Connect answers 409 then and we show "Request sent").
 type Relation = "connected" | "incoming" | "other";
 
 type State =
@@ -35,12 +38,14 @@ type State =
 
 type ConnectState = "idle" | "sending" | "sent";
 
+// The text on the Connect button.
 function connectText(connect: ConnectState): string {
   if (connect === "sent") return "Request sent";
   if (connect === "sending") return "Sending…";
   return "Connect";
 }
 
+// The page waits inside <Suspense> while the address part [userId] is read.
 export default function UserProfilePage() {
   return (
     <Suspense
@@ -66,6 +71,7 @@ function ProfileView() {
   const [connect, setConnect] = useState<ConnectState>("idle");
   const [problem, setProblem] = useState<string | null>(null);
 
+  // Your own profile has its own page.
   useEffect(() => {
     if (me && me.id === userId) router.replace("/profile");
   }, [me, userId, router]);
@@ -176,6 +182,15 @@ function ProfileView() {
 
   return (
     <Shell>
+      {/* Goes back to where the user came from: recommendations, connections or a chat. */}
+      <Button
+        variant="ghost"
+        className="h-10 self-start px-2"
+        onClick={() => router.back()}
+      >
+        ← Back
+      </Button>
+
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
         <Avatar name={user.name} pictureUrl={user.pictureUrl} />
         <div className="min-w-0 flex-1">
@@ -239,6 +254,6 @@ function ProfileView() {
 
 function Shell({ children }: { children: ReactNode }) {
   return (
-    <main className="mx-auto max-w-3xl space-y-6 p-4 sm:p-6">{children}</main>
+    <main className="mx-auto flex max-w-3xl flex-col gap-6 p-4 sm:p-6">{children}</main>
   );
 }
