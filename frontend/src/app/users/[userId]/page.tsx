@@ -19,9 +19,6 @@ import { bioFacts } from "@/lib/bio-facts";
 import type { Bio, Profile } from "@/types/profile";
 import type { UserSummary } from "@/types/user";
 
-// How the logged-in user is linked to this profile.
-// "other" = recommended, or a request we sent ourselves (the backend has no
-// list of sent requests, so Connect answers 409 then and we show "Request sent").
 type Relation = "connected" | "incoming" | "other";
 
 type State =
@@ -38,7 +35,12 @@ type State =
 
 type ConnectState = "idle" | "sending" | "sent";
 
-// The page waits inside <Suspense> while the address part [userId] is read.
+function connectText(connect: ConnectState): string {
+  if (connect === "sent") return "Request sent";
+  if (connect === "sending") return "Sending…";
+  return "Connect";
+}
+
 export default function UserProfilePage() {
   return (
     <Suspense
@@ -64,7 +66,6 @@ function ProfileView() {
   const [connect, setConnect] = useState<ConnectState>("idle");
   const [problem, setProblem] = useState<string | null>(null);
 
-  // Your own profile has its own page.
   useEffect(() => {
     if (me && me.id === userId) router.replace("/profile");
   }, [me, userId, router]);
@@ -83,11 +84,14 @@ function ProfileView() {
             getConnectionIds(),
             getIncomingRequestIds(),
           ]);
-        const relation: Relation = connectionIds.includes(userId)
-          ? "connected"
-          : requestIds.includes(userId)
-            ? "incoming"
-            : "other";
+
+        let relation: Relation = "other";
+        if (connectionIds.includes(userId)) {
+          relation = "connected";
+        } else if (requestIds.includes(userId)) {
+          relation = "incoming";
+        }
+
         setState({ status: "ready", user, profile, bio, relation });
       } catch (err) {
         if (err instanceof ApiError && err.status === 401) {
@@ -126,11 +130,11 @@ function ProfileView() {
         return;
       }
       setConnect("idle");
-      setProblem(
-        err instanceof ApiError
-          ? err.message
-          : "Could not send the request. Try again.",
-      );
+      if (err instanceof ApiError) {
+        setProblem(err.message);
+      } else {
+        setProblem("Could not send the request. Try again.");
+      }
     }
   }
 
@@ -195,11 +199,7 @@ function ProfileView() {
               onClick={() => void handleConnect()}
               disabled={connect !== "idle"}
             >
-              {connect === "sent"
-                ? "Request sent"
-                : connect === "sending"
-                  ? "Sending…"
-                  : "Connect"}
+              {connectText(connect)}
             </Button>
           )}
         </div>

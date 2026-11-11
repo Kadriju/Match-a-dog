@@ -16,32 +16,45 @@ import {
 export type Fact = { name: string; value: string };
 export type FactGroup = { title: string; facts: Fact[] };
 
-// Stored value -> text, or null when nothing is filled in.
+type Row = [string, string | null];
+
 function text(value: string | null, map?: Record<string, string>): string | null {
-  return value ? label(value, map) : null;
+  if (!value) return null;
+  return label(value, map);
 }
 
-// A list of stored values -> "Small, Medium", or null when empty.
 function list(values: readonly string[], map?: Record<string, string>): string | null {
-  return values.length > 0 ? values.map((v) => label(v, map)).join(", ") : null;
+  if (values.length === 0) return null;
+  return values.map((v) => label(v, map)).join(", ");
 }
 
 function ageText(age: number | null): string | null {
   if (age === null) return null;
   if (age === 0) return "Under 1 year";
-  return age === 1 ? "1 year" : `${age} years`;
+  if (age === 1) return "1 year";
+  return `${age} years`;
 }
 
-// Keeps only the lines that have a value; drops groups that end up empty.
-function groups(raw: { title: string; rows: [string, string | null][] }[]): FactGroup[] {
-  return raw
-    .map(({ title, rows }) => ({
-      title,
-      facts: rows
-        .filter((row): row is [string, string] => row[1] !== null)
-        .map(([name, value]) => ({ name, value })),
-    }))
-    .filter((g) => g.facts.length > 0);
+function groups(raw: { title: string; rows: Row[] }[]): FactGroup[] {
+  const result: FactGroup[] = [];
+  for (const group of raw) {
+    const facts: Fact[] = [];
+    for (const [name, value] of group.rows) {
+      if (value !== null) {
+        facts.push({ name, value });
+      }
+    }
+    if (facts.length > 0) {
+      result.push({ title: group.title, facts });
+    }
+  }
+  return result;
+}
+
+// An adopter who ticked every country sees "All countries" instead of 27 names.
+function countriesText(countries: readonly string[]): string | null {
+  if (countries.length === COUNTRIES.length) return "All countries";
+  return list(countries);
 }
 
 export function bioFacts(bio: Bio): FactGroup[] {
@@ -98,12 +111,7 @@ export function bioFacts(bio: Bio): FactGroup[] {
         ["Energy level", list(p.wantedEnergyLevels)],
         ["Must be good with cats", p.wantedGoodWithCats ? "Yes" : "No"],
         ["Must be good with kids", p.wantedGoodWithKids ? "Yes" : "No"],
-        [
-          "Countries",
-          bio.adoptionCountries.length === COUNTRIES.length
-            ? "All countries"
-            : list(bio.adoptionCountries),
-        ],
+        ["Countries", countriesText(bio.adoptionCountries)],
       ],
     },
   ]);
