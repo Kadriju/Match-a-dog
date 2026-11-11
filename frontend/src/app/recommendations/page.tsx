@@ -18,6 +18,7 @@ import {
   sendConnectionRequest,
 } from "@/lib/api";
 import type { Bio } from "@/types/profile";
+import type { Me } from "@/types/auth";
 import type { UserSummary } from "@/types/user";
 
 type Entry = { user: UserSummary; bio: Bio };
@@ -26,7 +27,7 @@ type State =
   | { status: "loading" }
   | { status: "error"; message: string }
   | { status: "incomplete" }
-  | { status: "ready"; entries: Entry[] };
+  | { status: "ready"; entries: Entry[]; role: Me["role"] };
 
 // One recommended user = two calls, put together for one card.
 async function loadEntry(id: number): Promise<Entry> {
@@ -60,7 +61,7 @@ export default function RecommendationsPage() {
         const entries = results.flatMap((r) =>
           r.status === "fulfilled" ? [r.value] : [],
         );
-        setState({ status: "ready", entries });
+                setState({ status: "ready", entries, role: me.role });
       } catch (err) {
         if (err instanceof ApiError && err.status === 401) {
           router.push("/login");
@@ -144,13 +145,12 @@ export default function RecommendationsPage() {
     );
   }
 
-  if (state.entries.length === 0) {
+   if (state.entries.length === 0) {
+    // Adopters look for dogs, dogs look for adopters.
+    const others = state.role === "adopter" ? "dogs" : "people";
     return (
       <Shell>
-        <p>
-          No recommendations right now. Check back later, more people join all
-          the time.
-        </p>
+        <p>{`No recommendations right now. Check back later, more ${others} join all the time.`}</p>
       </Shell>
     );
   }
