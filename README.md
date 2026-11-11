@@ -63,7 +63,26 @@ Stop the database with `docker compose down` (your data is kept).
 
 ### Reset and test data
 
-TODO: the commands to drop the database and to load 100+ fictitious users (two separate steps).
+The test data is loaded and removed with two separate commands. Normal start-up never seeds or drops anything. Make sure Docker is running (`docker compose up -d`) and the backend is stopped, then run from the `backend` folder (on Mac/Linux use `./mvnw` instead of `.\mvnw.cmd`):
+
+```
+# 1. Load 100 adopters and 100 dogs (refused with a clear message if they are already loaded)
+.\mvnw.cmd spring-boot:run "-Dspring-boot.run.arguments=--seed=100"
+
+# 2. Remove the test data (only the fictitious users, never real accounts)
+.\mvnw.cmd spring-boot:run "-Dspring-boot.run.arguments=--drop"
+
+# Start again from fresh test data: both in one go
+.\mvnw.cmd spring-boot:run "-Dspring-boot.run.arguments=--drop --seed=100"
+```
+
+The commands start the backend after they are done, so stop it with `Ctrl+C` when you only wanted to load or remove data.
+
+**Logging in as a test user.** The e-mails are `adopter1@seed.example` to `adopter100@seed.example` and `dog1@seed.example` to `dog100@seed.example`. All of them have the same password: `Password123!`.
+
+**What the test data looks like.** Every user has a complete profile, so everyone gets recommendations. The data is varied on purpose: users from several countries, good and poor pairs, some dogs that are `adopted` or `pending` (adopted dogs are never recommended), some `unknown` values and different household situations. For example, `adopter1@seed.example` has young children, a cat and a dog, and wants a medium dog, so they get only a few recommendations, while `adopter2@seed.example` gets the full 10.
+
+To start from an empty system, run only the drop command. To reset the whole database, use `docker compose down -v` and `docker compose up -d` (this removes real accounts too).
 
 ## Usage guide
 

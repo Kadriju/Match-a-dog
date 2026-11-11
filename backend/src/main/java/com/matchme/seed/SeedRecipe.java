@@ -166,7 +166,7 @@ public final class SeedRecipe {
                 new TrueFalseUnknown[] {TrueFalseUnknown.FALSE, TrueFalseUnknown.FALSE, TrueFalseUnknown.TRUE}, n, 1);
         TimeAlone maxAlone = n % 14 == 0 ? TimeAlone.UNKNOWN : pick(
                 new TimeAlone[] {TimeAlone.SHORT, TimeAlone.MEDIUM, TimeAlone.LONG}, n, 1);
-        YesNoUnknown noSmallKids = pick(
+        YesNoUnknown noSmallKids = goodWithKids == YesNoUnknown.NO ? YesNoUnknown.YES : pick(
                 new YesNoUnknown[] {YesNoUnknown.NO, YesNoUnknown.NO, YesNoUnknown.YES}, n, 1);
         YesNoUnknown onlyPet = pick(
                 new YesNoUnknown[] {YesNoUnknown.NO, YesNoUnknown.NO, YesNoUnknown.NO, YesNoUnknown.YES}, n, 1);
