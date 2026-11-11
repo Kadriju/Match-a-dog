@@ -204,8 +204,11 @@ function ChatView() {
         <p className="text-destructive" role="alert">
           {state.message}
         </p>
-        <Link href="/chats" className={buttonVariants({ variant: "outline" })}>
-          Back to my chats
+       <Link
+       href="/chats"
+       className={buttonVariants({ variant: "yellow", size: "touch" })}
+       >
+        Back to my chats
         </Link>
       </Shell>
     );
@@ -223,15 +226,17 @@ function ChatView() {
         <h1 className="truncate text-xl font-bold">{partner.name}</h1>
       </div>
 
-      {hasMore && (
-        <Button
-          variant="outline"
-          onClick={() => void handleLoadOlder()}
-          disabled={loadingOlder}
-        >
-          {loadingOlder ? "Loading…" : "Load older messages"}
-        </Button>
-      )}
+   {hasMore && (
+  <Button
+    variant="yellow"
+    size="touch"
+    className="self-center"
+    onClick={() => void handleLoadOlder()}
+    disabled={loadingOlder}
+  >
+    {loadingOlder ? "Loading…" : "Load older messages"}
+  </Button>
+)}
 
       {messages.length === 0 ? (
         <p>No messages yet. Say hello!</p>
@@ -245,9 +250,9 @@ function ChatView() {
                 className={`flex flex-col ${mine ? "items-end" : "items-start"}`}
               >
                 <p
-                  className={`max-w-[80%] whitespace-pre-wrap break-words rounded-2xl px-3 py-2 ${
-                    mine ? "bg-primary text-primary-foreground" : "bg-muted"
-                  }`}
+               className={`max-w-[80%] whitespace-pre-wrap [overflow-wrap:anywhere] rounded-2xl px-3 py-2 ${
+                mine ? "bg-primary text-primary-foreground" : "bg-muted"
+              }`}
                 >
                   {m.text}
                 </p>
@@ -271,7 +276,7 @@ function ChatView() {
 
       <form
         onSubmit={(event) => void handleSend(event)}
-        className="sticky bottom-0 flex gap-2 bg-background py-3"
+        className="sticky bottom-3 flex gap-2 rounded-2xl bg-card p-3 shadow-lg"
       >
         <input
           value={text}
@@ -281,9 +286,14 @@ function ChatView() {
           placeholder="Write a message…"
           className="min-w-0 flex-1 rounded-md border bg-background px-3 py-2 text-sm"
         />
-        <Button type="submit" disabled={sending || text.trim() === ""}>
+        <Button
+        type="submit"
+        variant="main"
+        size="touch"
+        disabled={sending || text.trim() === ""}
+        >
           Send
-        </Button>
+          </Button>
       </form>
       
        <div ref={bottomRef} />
@@ -293,7 +303,7 @@ function ChatView() {
 
 function Shell({ children }: { children: ReactNode }) {
   return (
-    <main className="mx-auto flex max-w-3xl flex-col gap-4 p-4 sm:p-6">
+    <main className="mx-auto flex w-full min-w-0 max-w-3xl flex-col gap-4 p-4 sm:p-6">
       {children}
     </main>
   );
