@@ -250,15 +250,16 @@ function ChatView() {
                 className={`flex flex-col ${mine ? "items-end" : "items-start"}`}
               >
                 <p
-               className={`max-w-[80%] whitespace-pre-wrap [overflow-wrap:anywhere] rounded-2xl px-3 py-2 ${
-                mine ? "bg-primary text-primary-foreground" : "bg-muted"
+               className={`max-w-[80%] whitespace-pre-wrap [overflow-wrap:anywhere] rounded-2xl px-4 py-2.5 text-base shadow-sm ${
+                mine ? "rounded-br-md bg-primary text-primary-foreground" 
+                : "rounded-bl-md bg-card text-card-foreground"
               }`}
                 >
                   {m.text}
                 </p>
                 <time
                   dateTime={m.sentAt}
-                  className="mt-1 text-xs text-muted-foreground"
+                  className="mt-1 text-xs text-foreground"
                 >
                   {formatDateTime(m.sentAt)}
                 </time>
