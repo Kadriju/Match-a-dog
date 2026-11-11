@@ -127,4 +127,18 @@ class RecommendationServiceTest {
         assertFalse(recommendationService.recommend(adopterId).contains(dogId));
         assertFalse(recommendationService.recommend(dogId).contains(adopterId));
     }
+
+    @Test
+    void theFastWayOfLoadingDogsGivesExactlyTheSameResultAsOneByOne() {
+        List<com.matchme.matching.DogInput> fast = recommendationService.allCompleteDogs();
+        List<com.matchme.matching.DogInput> slow = recommendationService.allCompleteDogsOneByOne();
+
+        // same dogs, whatever the order
+        java.util.Comparator<com.matchme.matching.DogInput> byId =
+                java.util.Comparator.comparingLong(com.matchme.matching.DogInput::id);
+        List<com.matchme.matching.DogInput> fastSorted = fast.stream().sorted(byId).toList();
+        List<com.matchme.matching.DogInput> slowSorted = slow.stream().sorted(byId).toList();
+
+        org.junit.jupiter.api.Assertions.assertEquals(slowSorted, fastSorted);
+    }
 }
