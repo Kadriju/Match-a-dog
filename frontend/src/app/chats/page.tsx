@@ -2,8 +2,15 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState, type ReactNode } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { Avatar } from "@/components/avatar";
+import { useRealtime } from "@/components/realtime-provider";
 import { ApiError, getChats, getUser } from "@/lib/api";
 import { formatDateTime } from "@/lib/format";
 import type { ChatSummary } from "@/types/chat";
@@ -16,22 +23,32 @@ type State =
   | { status: "error"; message: string }
   | { status: "ready"; entries: Entry[] };
 
+// The chats with the other person's name and picture.
+// A user that can't be loaded is skipped, the other chats still show.
+async function fetchEntries(): Promise<Entry[]> {
+  const chats = await getChats();
+  const results = await Promise.allSettled(
+    chats.map(async (chat) => ({ chat, user: await getUser(chat.userId) })),
+  );
+  return results.flatMap((r) => (r.status === "fulfilled" ? [r.value] : []));
+}
+
 export default function ChatsPage() {
   const router = useRouter();
+  const { subscribe } = useRealtime();
   const [state, setState] = useState<State>({ status: "loading" });
 
+  // The newest state, for the live handlers below.
+  const stateRef = useRef(state);
+  useEffect(() => {
+    stateRef.current = state;
+  }, [state]);
+
+  // Open the page: load the chats.
   useEffect(() => {
     async function load() {
       try {
-        const chats = await getChats();
-        // A user that can't be loaded is skipped, the other chats still show.
-        const results = await Promise.allSettled(
-          chats.map(async (chat) => ({ chat, user: await getUser(chat.userId) })),
-        );
-        const entries = results.flatMap((r) =>
-          r.status === "fulfilled" ? [r.value] : [],
-        );
-        setState({ status: "ready", entries });
+        setState({ status: "ready", entries: await fetchEntries() });
       } catch (err) {
         if (err instanceof ApiError && err.status === 401) {
           router.push("/login");
@@ -42,6 +59,68 @@ export default function ChatsPage() {
     }
     void load();
   }, [router]);
+
+  // Load again for the live updates. A failure keeps what is on the screen.
+  const reload = useCallback(async () => {
+    try {
+      setState({ status: "ready", entries: await fetchEntries() });
+    } catch {
+      // keep the list as it is
+    }
+  }, []);
+
+  // Live: a new message moves its chat to the top, the unread badge follows.
+  useEffect(() => {
+    return subscribe({
+      onMessage: (message) => {
+        const current = stateRef.current;
+        const known =
+          current.status === "ready" &&
+          current.entries.some((e) => e.chat.userId === message.senderId);
+        // A brand new chat is not in the list yet: load the list again.
+        if (!known) {
+          void reload();
+          return;
+        }
+        setState((prev) => {
+          if (prev.status !== "ready") return prev;
+          const index = prev.entries.findIndex(
+            (e) => e.chat.userId === message.senderId,
+          );
+          if (index === -1) return prev;
+          const entry = prev.entries[index];
+          const updated: Entry = {
+            ...entry,
+            chat: {
+              ...entry.chat,
+              lastMessage: message.text,
+              lastMessageAt: message.sentAt,
+            },
+          };
+          return {
+            status: "ready",
+            entries: [updated, ...prev.entries.filter((_, i) => i !== index)],
+          };
+        });
+      },
+      onUnread: (change) => {
+        setState((prev) =>
+          prev.status !== "ready"
+            ? prev
+            : {
+                status: "ready",
+                entries: prev.entries.map((e) =>
+                  e.chat.userId === change.userId
+                    ? { ...e, chat: { ...e.chat, unreadCount: change.unreadCount } }
+                    : e,
+                ),
+              },
+        );
+      },
+      // The connection came back after a break: start from the server's data.
+      onResync: () => void reload(),
+    });
+  }, [subscribe, reload]);
 
   if (state.status === "loading") {
     return (
