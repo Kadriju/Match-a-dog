@@ -15,6 +15,8 @@ import { ApiError, getChats, getUser } from "@/lib/api";
 import { formatDateTime } from "@/lib/format";
 import type { ChatSummary } from "@/types/chat";
 import type { UserSummary } from "@/types/user";
+import { Notice, alertIcon, bubbleIcon } from "@/components/notice";
+import { buttonVariants } from "@/components/ui/button";
 
 type Entry = { chat: ChatSummary; user: UserSummary };
 
@@ -171,9 +173,12 @@ export default function ChatsPage() {
           <p className="text-muted-foreground">
             When you are connected with someone, you can chat here.
           </p>
-          <Link href="/recommendations" className={mainButton}>
+          <Link
+           href="/recommendations"
+           className={buttonVariants({ variant: "main", size: "touch" })}
+           >
             Find your match
-          </Link>
+            </Link>
         </Notice>
       </Shell>
     );
@@ -229,74 +234,6 @@ export default function ChatsPage() {
         })}
       </ul>
     </Shell>
-  );
-}
-
-// The main button of the mockup: deep green with a darker "pressable" edge.
-const mainButton =
-  "inline-flex h-12 items-center justify-center rounded-xl bg-primary px-6 font-semibold text-primary-foreground shadow-[0_4px_0_var(--color-deep-green-teal)] active:translate-y-0.5 active:shadow-[0_2px_0_var(--color-deep-green-teal)]";
-
-const bubbleIcon = (
-  <svg
-    aria-hidden="true"
-    width="20"
-    height="20"
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="2"
-    strokeLinecap="round"
-    strokeLinejoin="round"
-  >
-    <path d="M4 5h16v11H9l-5 4z" />
-  </svg>
-);
-
-const alertIcon = (
-  <svg
-    aria-hidden="true"
-    width="20"
-    height="20"
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="2"
-    strokeLinecap="round"
-    strokeLinejoin="round"
-  >
-    <circle cx="12" cy="12" r="9" />
-    <path d="M12 8v5M12 16.5v.01" />
-  </svg>
-);
-
-// A friendly card for empty and error states: small icon in a pastel square,
-// a title and some text, like the "How it works" cards of the mockup.
-function Notice({
-  tint,
-  icon,
-  title,
-  alert,
-  children,
-}: {
-  tint: string;
-  icon: ReactNode;
-  title: string;
-  alert?: boolean;
-  children?: ReactNode;
-}) {
-  return (
-    <div
-      role={alert ? "alert" : undefined}
-      className="flex flex-col items-start gap-3 rounded-2xl bg-card p-6 shadow-md"
-    >
-      <div
-        className={`flex size-10 items-center justify-center rounded-[10px] text-foreground ${tint}`}
-      >
-        {icon}
-      </div>
-      <h2 className="text-lg font-semibold">{title}</h2>
-      {children}
-    </div>
   );
 }
 
