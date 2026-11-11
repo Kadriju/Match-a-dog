@@ -2,12 +2,21 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState, type ReactNode } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { Avatar } from "@/components/avatar";
+import { useRealtime } from "@/components/realtime-provider";
 import { ApiError, getChats, getUser } from "@/lib/api";
 import { formatDateTime } from "@/lib/format";
 import type { ChatSummary } from "@/types/chat";
 import type { UserSummary } from "@/types/user";
+import { Notice, alertIcon, bubbleIcon } from "@/components/notice";
+import { buttonVariants } from "@/components/ui/button";
 
 type Entry = { chat: ChatSummary; user: UserSummary };
 
@@ -16,23 +25,36 @@ type State =
   | { status: "error"; message: string }
   | { status: "ready"; entries: Entry[] };
 
+// The chats with the other person's name and picture.
+// A user that can't be loaded is skipped, the other chats still show.
+async function fetchEntries(): Promise<Entry[]> {
+  const chats = await getChats();
+  const results = await Promise.allSettled(
+    chats.map(async (chat) => ({ chat, user: await getUser(chat.userId) })),
+  );
+  return results.flatMap((r) => (r.status === "fulfilled" ? [r.value] : []));
+}
+
 export default function ChatsPage() {
   const router = useRouter();
+  const { subscribe } = useRealtime();
   const [state, setState] = useState<State>({ status: "loading" });
 
+  // The newest state, for the live handlers below.
+  const stateRef = useRef(state);
   useEffect(() => {
+    stateRef.current = state;
+  }, [state]);
+
+   // Open the page: load the chats.
+  useEffect(() => {
+    let active = true;
     async function load() {
       try {
-        const chats = await getChats();
-        // A user that can't be loaded is skipped, the other chats still show.
-        const results = await Promise.allSettled(
-          chats.map(async (chat) => ({ chat, user: await getUser(chat.userId) })),
-        );
-        const entries = results.flatMap((r) =>
-          r.status === "fulfilled" ? [r.value] : [],
-        );
-        setState({ status: "ready", entries });
+        const entries = await fetchEntries();
+        if (active) setState({ status: "ready", entries });
       } catch (err) {
+        if (!active) return;
         if (err instanceof ApiError && err.status === 401) {
           router.push("/login");
           return;
@@ -41,12 +63,95 @@ export default function ChatsPage() {
       }
     }
     void load();
+    // Leaving the page (it may stay alive in the background): forget what it
+    // showed, so coming back never shows the old list first.
+    return () => {
+      active = false;
+      setState({ status: "loading" });
+    };
   }, [router]);
 
-  if (state.status === "loading") {
+  // Load again for the live updates. A failure keeps what is on the screen.
+  const reload = useCallback(async () => {
+    try {
+      setState({ status: "ready", entries: await fetchEntries() });
+    } catch {
+      // keep the list as it is
+    }
+  }, []);
+
+  // Live: a new message moves its chat to the top, the unread badge follows.
+  useEffect(() => {
+    return subscribe({
+      onMessage: (message) => {
+        const current = stateRef.current;
+        const known =
+          current.status === "ready" &&
+          current.entries.some((e) => e.chat.userId === message.senderId);
+        // A brand new chat is not in the list yet: load the list again.
+        if (!known) {
+          void reload();
+          return;
+        }
+        setState((prev) => {
+          if (prev.status !== "ready") return prev;
+          const index = prev.entries.findIndex(
+            (e) => e.chat.userId === message.senderId,
+          );
+          if (index === -1) return prev;
+          const entry = prev.entries[index];
+          const updated: Entry = {
+            ...entry,
+            chat: {
+              ...entry.chat,
+              lastMessage: message.text,
+              lastMessageAt: message.sentAt,
+            },
+          };
+          return {
+            status: "ready",
+            entries: [updated, ...prev.entries.filter((_, i) => i !== index)],
+          };
+        });
+      },
+      onUnread: (change) => {
+        setState((prev) =>
+          prev.status !== "ready"
+            ? prev
+            : {
+                status: "ready",
+                entries: prev.entries.map((e) =>
+                  e.chat.userId === change.userId
+                    ? { ...e, chat: { ...e.chat, unreadCount: change.unreadCount } }
+                    : e,
+                ),
+              },
+        );
+      },
+      // The connection came back after a break: start from the server's data.
+      onResync: () => void reload(),
+    });
+  }, [subscribe, reload]);
+
+    if (state.status === "loading") {
     return (
       <Shell>
-        <p>Loading…</p>
+        <div role="status" className="space-y-3">
+          <span className="sr-only">Loading your chats…</span>
+          {[0, 1, 2].map((i) => (
+            <div
+              key={i}
+              aria-hidden="true"
+              className="flex h-[88px] items-center gap-3 rounded-2xl bg-card p-4 shadow-md motion-safe:animate-pulse"
+            >
+              <div className="size-10 shrink-0 rounded-full bg-soft-beige" />
+              <div className="flex-1 space-y-2">
+                <div className="h-4 w-1/3 rounded bg-soft-beige" />
+                <div className="h-3 w-2/3 rounded bg-soft-beige" />
+              </div>
+            </div>
+          ))}
+        </div>
       </Shell>
     );
   }
@@ -54,9 +159,9 @@ export default function ChatsPage() {
   if (state.status === "error") {
     return (
       <Shell>
-        <p className="text-destructive" role="alert">
-          {state.message}
-        </p>
+        <Notice tint="bg-soft-peach" icon={alertIcon} title="Something went wrong" alert>
+          <p className="text-muted-foreground">{state.message}</p>
+        </Notice>
       </Shell>
     );
   }
@@ -64,46 +169,69 @@ export default function ChatsPage() {
   if (state.entries.length === 0) {
     return (
       <Shell>
-        <p>No chats yet. When you are connected with someone, you can chat here.</p>
+        <Notice tint="bg-powder-blue" icon={bubbleIcon} title="No chats yet">
+          <p className="text-muted-foreground">
+            When you are connected with someone, you can chat here.
+          </p>
+          <Link
+           href="/recommendations"
+           className={buttonVariants({ variant: "main", size: "touch" })}
+           >
+            Find your match
+            </Link>
+        </Notice>
       </Shell>
     );
   }
 
   return (
     <Shell>
-      <ul className="space-y-2">
-        {state.entries.map(({ chat, user }) => (
-          <li key={chat.userId}>
-            <Link
-              href={`/chat/${chat.userId}`}
-              className="flex items-center gap-3 rounded-lg border p-3 hover:bg-muted"
-            >
-              <Avatar name={user.name} pictureUrl={user.pictureUrl} size="sm" />
-              <div className="min-w-0 flex-1">
-                <div className="flex items-baseline justify-between gap-2">
-                  <span className="truncate font-semibold">{user.name}</span>
-                  <time
-                    dateTime={chat.lastMessageAt}
-                    className="shrink-0 text-xs text-muted-foreground"
+      <ul className="space-y-3">
+        {state.entries.map(({ chat, user }) => {
+          const unread = chat.unreadCount > 0;
+          return (
+            <li key={chat.userId}>
+              <Link
+                href={`/chat/${chat.userId}`}
+                className="flex min-h-[72px] items-center gap-3 rounded-2xl bg-card p-4 shadow-md transition-colors hover:bg-soft-beige"
+              >
+                <Avatar name={user.name} pictureUrl={user.pictureUrl} size="sm" />
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-baseline justify-between gap-2">
+                    <span
+                      className={`truncate ${unread ? "font-bold" : "font-semibold"}`}
+                    >
+                      {user.name}
+                    </span>
+                    <time
+                      dateTime={chat.lastMessageAt}
+                      className="shrink-0 text-xs text-muted-foreground"
+                    >
+                      {formatDateTime(chat.lastMessageAt)}
+                    </time>
+                  </div>
+                  <p
+                    className={`truncate text-sm ${
+                      unread
+                        ? "font-medium text-foreground"
+                        : "text-muted-foreground"
+                    }`}
                   >
-                    {formatDateTime(chat.lastMessageAt)}
-                  </time>
+                    {chat.lastMessage}
+                  </p>
                 </div>
-                <p className="truncate text-sm text-muted-foreground">
-                  {chat.lastMessage}
-                </p>
-              </div>
-              {chat.unreadCount > 0 && (
-                <span
-                  className="shrink-0 rounded-full bg-primary px-2 py-0.5 text-xs text-primary-foreground"
-                  aria-label={`${chat.unreadCount} unread messages`}
-                >
-                  {chat.unreadCount}
-                </span>
-              )}
-            </Link>
-          </li>
-        ))}
+                {unread && (
+                  <span
+                    className="flex h-6 min-w-6 shrink-0 items-center justify-center rounded-full bg-primary px-1.5 text-xs font-semibold text-primary-foreground"
+                    aria-label={`${chat.unreadCount} unread messages`}
+                  >
+                    {chat.unreadCount}
+                  </span>
+                )}
+              </Link>
+            </li>
+          );
+        })}
       </ul>
     </Shell>
   );
@@ -111,8 +239,13 @@ export default function ChatsPage() {
 
 function Shell({ children }: { children: ReactNode }) {
   return (
-    <main className="mx-auto max-w-3xl space-y-6 p-4 sm:p-6">
-      <h1 className="text-2xl font-bold">Your chats</h1>
+    <main className="mx-auto w-full max-w-3xl space-y-6 p-4 sm:p-6">
+      <div>
+        <p className="font-kalam text-xl font-bold text-logo-frame">Say hello</p>
+        <h1 className="text-3xl font-bold">
+          Your <span className="font-kalam text-deep-green">chats</span>
+        </h1>
+      </div>
       {children}
     </main>
   );

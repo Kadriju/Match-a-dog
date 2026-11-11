@@ -13,10 +13,13 @@ import {
 import { useAuth } from "@/components/auth-provider";
 import { Avatar } from "@/components/avatar";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { ApiError, getMessages, getUser, sendMessage } from "@/lib/api";
+import {
+  ApiError, getMessages, getUser, markChatRead, sendMessage,
+} from "@/lib/api";
 import { formatDateTime } from "@/lib/format";
 import type { ChatMessage } from "@/types/chat";
 import type { UserSummary } from "@/types/user";
+import { useRealtime } from "@/components/realtime-provider";
 
 
 const MAX_LENGTH = 1000;
@@ -44,6 +47,7 @@ export default function ChatPage() {
 function ChatView() {
   const router = useRouter();
   const { user: me } = useAuth();
+  const { subscribe } = useRealtime();
   const params = useParams<{ userId: string }>();
   const userId = Number(params.userId);
   const validId = Number.isInteger(userId) && userId >= 1;
@@ -60,16 +64,21 @@ function ChatView() {
   // Open the chat: the other user and the newest page of messages.
   useEffect(() => {
     if (!validId) return;
+    let active = true;
     async function load() {
       try {
         const [partner, page] = await Promise.all([
           getUser(userId),
           getMessages(userId),
         ]);
+        if (!active) return;
         setMessages(page.messages);
         setHasMore(page.hasMore);
         setState({ status: "ready", partner });
+        // Opening the chat means the messages are read.
+        void markChatRead(userId).catch(() => {});
       } catch (err) {
+        if (!active) return;
         if (err instanceof ApiError && err.status === 401) {
           router.push("/login");
           return;
@@ -86,6 +95,14 @@ function ChatView() {
       }
     }
     void load();
+    // Leaving the chat (it may stay alive in the background): forget what it
+    // showed, so coming back never shows the old messages first.
+    return () => {
+      active = false;
+      setState({ status: "loading" });
+      setMessages([]);
+      setHasMore(false);
+    };
   }, [userId, validId, router]);
 
   // Scroll down when the newest message changes (opening the chat, sending).
@@ -95,7 +112,36 @@ function ChatView() {
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ block: "end" });
   }, [lastId]);
-
+  // Live: a new message from the other user appears at once.
+  useEffect(() => {
+    if (!validId) return;
+    return subscribe({
+      onMessage: (message) => {
+        // A message from somebody else belongs to another chat.
+        if (message.senderId !== userId) return;
+        setMessages((prev) =>
+          prev.some((m) => m.id === message.id) ? prev : [...prev, message],
+        );
+        // The chat is open, so the new message is read right away.
+        void markChatRead(userId).catch(() => {});
+      },
+      // The connection came back after a break: fetch what we may have missed.
+      onResync: () => {
+        getMessages(userId)
+          .then((page) => {
+            setMessages((prev) => {
+              const known = new Set(prev.map((m) => m.id));
+              return [
+                ...prev,
+                ...page.messages.filter((m) => !known.has(m.id)),
+              ].sort((a, b) => a.id - b.id);
+            });
+          })
+          .catch(() => {});
+        void markChatRead(userId).catch(() => {});
+      },
+    });
+  }, [subscribe, userId, validId]);
   async function handleLoadOlder() {
     if (messages.length === 0) return;
     setLoadingOlder(true);
@@ -158,8 +204,11 @@ function ChatView() {
         <p className="text-destructive" role="alert">
           {state.message}
         </p>
-        <Link href="/chats" className={buttonVariants({ variant: "outline" })}>
-          Back to my chats
+       <Link
+       href="/chats"
+       className={buttonVariants({ variant: "yellow", size: "touch" })}
+       >
+        Back to my chats
         </Link>
       </Shell>
     );
@@ -177,15 +226,17 @@ function ChatView() {
         <h1 className="truncate text-xl font-bold">{partner.name}</h1>
       </div>
 
-      {hasMore && (
-        <Button
-          variant="outline"
-          onClick={() => void handleLoadOlder()}
-          disabled={loadingOlder}
-        >
-          {loadingOlder ? "Loading…" : "Load older messages"}
-        </Button>
-      )}
+   {hasMore && (
+  <Button
+    variant="yellow"
+    size="touch"
+    className="self-center"
+    onClick={() => void handleLoadOlder()}
+    disabled={loadingOlder}
+  >
+    {loadingOlder ? "Loading…" : "Load older messages"}
+  </Button>
+)}
 
       {messages.length === 0 ? (
         <p>No messages yet. Say hello!</p>
@@ -199,15 +250,16 @@ function ChatView() {
                 className={`flex flex-col ${mine ? "items-end" : "items-start"}`}
               >
                 <p
-                  className={`max-w-[80%] whitespace-pre-wrap break-words rounded-2xl px-3 py-2 ${
-                    mine ? "bg-primary text-primary-foreground" : "bg-muted"
-                  }`}
+               className={`max-w-[80%] whitespace-pre-wrap [overflow-wrap:anywhere] rounded-2xl px-4 py-2.5 text-base shadow-sm ${
+                mine ? "rounded-br-md bg-primary text-primary-foreground" 
+                : "rounded-bl-md bg-card text-card-foreground"
+              }`}
                 >
                   {m.text}
                 </p>
                 <time
                   dateTime={m.sentAt}
-                  className="mt-1 text-xs text-muted-foreground"
+                  className="mt-1 text-xs text-foreground"
                 >
                   {formatDateTime(m.sentAt)}
                 </time>
@@ -217,8 +269,6 @@ function ChatView() {
         </ul>
       )}
 
-      <div ref={bottomRef} />
-
       {problem && (
         <p className="text-sm text-destructive" role="alert">
           {problem}
@@ -227,7 +277,7 @@ function ChatView() {
 
       <form
         onSubmit={(event) => void handleSend(event)}
-        className="sticky bottom-0 flex gap-2 bg-background py-3"
+        className="sticky bottom-3 flex gap-2 rounded-2xl bg-card p-3 shadow-lg"
       >
         <input
           value={text}
@@ -237,17 +287,24 @@ function ChatView() {
           placeholder="Write a message…"
           className="min-w-0 flex-1 rounded-md border bg-background px-3 py-2 text-sm"
         />
-        <Button type="submit" disabled={sending || text.trim() === ""}>
+        <Button
+        type="submit"
+        variant="main"
+        size="touch"
+        disabled={sending || text.trim() === ""}
+        >
           Send
-        </Button>
+          </Button>
       </form>
+      
+       <div ref={bottomRef} />
     </Shell>
   );
 }
 
 function Shell({ children }: { children: ReactNode }) {
   return (
-    <main className="mx-auto flex max-w-3xl flex-col gap-4 p-4 sm:p-6">
+    <main className="mx-auto flex w-full min-w-0 max-w-3xl flex-col gap-4 p-4 sm:p-6">
       {children}
     </main>
   );
