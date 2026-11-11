@@ -141,4 +141,18 @@ class RecommendationServiceTest {
 
         org.junit.jupiter.api.Assertions.assertEquals(slowSorted, fastSorted);
     }
+
+    @Test
+    void theFastWayOfLoadingAdoptersGivesExactlyTheSameResultAsOneByOne() {
+        List<com.matchme.matching.AdopterInput> fast = recommendationService.allCompleteAdopters();
+        List<com.matchme.matching.AdopterInput> slow = recommendationService.allCompleteAdoptersOneByOne();
+
+        // same adopters, whatever the order
+        java.util.Comparator<com.matchme.matching.AdopterInput> byId =
+                java.util.Comparator.comparingLong(com.matchme.matching.AdopterInput::id);
+        List<com.matchme.matching.AdopterInput> fastSorted = fast.stream().sorted(byId).toList();
+        List<com.matchme.matching.AdopterInput> slowSorted = slow.stream().sorted(byId).toList();
+
+        org.junit.jupiter.api.Assertions.assertEquals(slowSorted, fastSorted);
+    }
 }

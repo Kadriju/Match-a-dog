@@ -9,6 +9,9 @@ import com.matchme.exception.NotFoundException;
 import com.matchme.matching.AdopterInput;
 import com.matchme.matching.DogInput;
 import com.matchme.matching.MatchingEngine;
+import com.matchme.repository.AdopterCountryRepository;
+import com.matchme.repository.AdopterPreferenceRepository;
+import com.matchme.repository.AdopterProfileRepository;
 import com.matchme.repository.AppUserRepository;
 import com.matchme.repository.ConnectionRepository;
 import com.matchme.repository.DismissalRepository;
@@ -31,11 +34,17 @@ public class RecommendationService {
     private final BioService bioService;
     private final DogProfileRepository dogProfiles;
     private final DogIdealHomeRepository dogIdealHomes;
+    private final AdopterProfileRepository adopterProfiles;
+    private final AdopterPreferenceRepository adopterPreferences;
+    private final AdopterCountryRepository adopterCountries;
 
     public RecommendationService(AppUserRepository users, DismissalRepository dismissals,
                                  ConnectionRepository connections,
                                  UserService userService, BioService bioService,
-                                 DogProfileRepository dogProfiles, DogIdealHomeRepository dogIdealHomes) {
+                                 DogProfileRepository dogProfiles, DogIdealHomeRepository dogIdealHomes,
+                                 AdopterProfileRepository adopterProfiles,
+                                 AdopterPreferenceRepository adopterPreferences,
+                                 AdopterCountryRepository adopterCountries) {
         this.users = users;
         this.dismissals = dismissals;
         this.connections = connections;
@@ -43,6 +52,9 @@ public class RecommendationService {
         this.bioService = bioService;
         this.dogProfiles = dogProfiles;
         this.dogIdealHomes = dogIdealHomes;
+        this.adopterProfiles = adopterProfiles;
+        this.adopterPreferences = adopterPreferences;
+        this.adopterCountries = adopterCountries;
     }
 
     /** Ids of the best matches, best first, at most 10. Empty until the profile is complete. */
@@ -63,10 +75,7 @@ public class RecommendationService {
             ids = MatchingEngine.recommendDogs(adopter, dogs, excluded);
         } else {
             DogInput dog = toDog(me);
-            List<AdopterInput> adopters = users.findByRole(Role.ADOPTER.getValue()).stream()
-                    .filter(userService::isComplete)
-                    .map(this::toAdopter)
-                    .toList();
+            List<AdopterInput> adopters = allCompleteAdopters();
             ids = MatchingEngine.recommendAdopters(dog, adopters, excluded);
         }
         return SchoolRules.limit(ids);
@@ -119,6 +128,61 @@ public class RecommendationService {
         return users.findByRole(Role.DOG.getValue()).stream()
                 .filter(userService::isComplete)
                 .map(this::toDog)
+                .toList();
+    }
+
+    List<AdopterInput> allCompleteAdopters() {
+        List<AppUser> adopterUsers = users.findByRole(Role.ADOPTER.getValue());
+        List<Long> ids = adopterUsers.stream().map(AppUser::getId).toList();
+
+        java.util.Map<Long, com.matchme.entity.AdopterProfile> profiles = new java.util.HashMap<>();
+        adopterProfiles.findByAppUserIdIn(ids).forEach(p -> profiles.put(p.getAppUserId(), p));
+        java.util.Map<Long, com.matchme.entity.AdopterPreference> preferences = new java.util.HashMap<>();
+        adopterPreferences.findByAppUserIdIn(ids).forEach(p -> preferences.put(p.getAppUserId(), p));
+        java.util.Map<Long, java.util.Set<String>> countries = new java.util.HashMap<>();
+        adopterCountries.findByAppUserIdIn(ids).forEach(c ->
+                countries.computeIfAbsent(c.getAppUserId(), k -> new java.util.HashSet<>()).add(c.getCountry()));
+
+        List<AdopterInput> result = new java.util.ArrayList<>();
+        for (AppUser user : adopterUsers) {
+            com.matchme.entity.AdopterProfile p = profiles.get(user.getId());
+            com.matchme.entity.AdopterPreference pref = preferences.get(user.getId());
+            java.util.Set<String> area = countries.get(user.getId());
+            if (p == null || pref == null || area == null || !isCompleteAdopter(user, p, pref)) {
+                continue;
+            }
+            result.add(new AdopterInput(
+                    user.getId(), true, java.util.Set.copyOf(area),
+                    p.getLivingSpace(), Boolean.TRUE.equals(p.getHasYard()),
+                    p.getActivityLevel(), p.getTimeAlone(), p.getExperienceLevel(),
+                    p.getChildrenAtHome(), p.getOtherPets(),
+                    java.util.Set.copyOf(java.util.Arrays.asList(pref.getWantedSize())),
+                    java.util.Set.copyOf(java.util.Arrays.asList(pref.getWantedAgeGroup())),
+                    java.util.Set.copyOf(java.util.Arrays.asList(pref.getWantedEnergyLevel())),
+                    Boolean.TRUE.equals(pref.getWantedGoodWithCats()),
+                    Boolean.TRUE.equals(pref.getWantedGoodWithKids())));
+        }
+        return result;
+    }
+
+    // The same rule as "Profile complete" for an adopter in UserService.isComplete.
+    private static boolean isCompleteAdopter(AppUser user, com.matchme.entity.AdopterProfile p,
+                                             com.matchme.entity.AdopterPreference pref) {
+        return notBlank(p.getAboutMe()) && notBlank(user.getCountry())
+                && p.getLivingSpace() != null && p.getHasYard() != null
+                && p.getActivityLevel() != null && p.getTimeAlone() != null
+                && p.getChildrenAtHome() != null && p.getOtherPets() != null
+                && p.getExperienceLevel() != null
+                && pref.getWantedSize() != null && pref.getWantedSize().length > 0
+                && pref.getWantedAgeGroup() != null && pref.getWantedAgeGroup().length > 0
+                && pref.getWantedEnergyLevel() != null && pref.getWantedEnergyLevel().length > 0;
+    }
+
+    // The slow way, one adopter at a time. Only used by the test that checks the fast way gives the same result.
+    List<AdopterInput> allCompleteAdoptersOneByOne() {
+        return users.findByRole(Role.ADOPTER.getValue()).stream()
+                .filter(userService::isComplete)
+                .map(this::toAdopter)
                 .toList();
     }
 

@@ -106,15 +106,21 @@ public final class SeedRecipe {
         // wishes: one to three sizes, ages and energy levels, in different combinations
         List<Size> sizes = new ArrayList<>(List.of(pick(Size.values(), n, 1)));
         if (n % 3 == 0) {
-            sizes.add(pick(Size.values(), n + 1, 1));
+            Size second = pick(Size.values(), n + 1, 1);
+            if (!sizes.contains(second)) {
+                sizes.add(second);
+            }
         }
         List<AgeGroup> ages = new ArrayList<>(List.of(pick(AgeGroup.values(), n, 2)));
         if (n % 4 == 0) {
-            ages.add(pick(AgeGroup.values(), n + 1, 1));
+            AgeGroup second = pick(AgeGroup.values(), n + 1, 1);
+            if (!ages.contains(second)) {
+                ages.add(second);
+            }
         }
         List<EnergyLevel> energies = new ArrayList<>(List.of(
                 pick(new EnergyLevel[] {EnergyLevel.LOW, EnergyLevel.MEDIUM, EnergyLevel.HIGH}, n, 1)));
-        if (n % 5 == 0) {
+        if (n % 5 == 0 && !energies.contains(EnergyLevel.MEDIUM)) {
             energies.add(EnergyLevel.MEDIUM);
         }
 
