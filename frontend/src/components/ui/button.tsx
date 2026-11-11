@@ -17,6 +17,10 @@ const buttonVariants = cva(
         destructive:
           "bg-destructive/10 text-destructive hover:bg-destructive/20 focus-visible:border-destructive/40 focus-visible:ring-destructive/20 dark:bg-destructive/20 dark:hover:bg-destructive/30 dark:focus-visible:ring-destructive/40",
         link: "text-primary underline-offset-4 hover:underline",
+        // The two "pressable" buttons of the start page mockup (#61, #62).
+        main: "rounded-xl font-semibold bg-primary text-primary-foreground shadow-[0_4px_0_var(--color-deep-green-teal)] hover:bg-primary/90 active:shadow-[0_2px_0_var(--color-deep-green-teal)]",
+        yellow:
+          "rounded-xl font-semibold bg-pastel-yellow text-foreground shadow-[0_4px_0_var(--color-soft-mustard)] hover:bg-pastel-yellow/90 active:shadow-[0_2px_0_var(--color-soft-mustard)]",
       },
       size: {
         default:
@@ -30,6 +34,8 @@ const buttonVariants = cva(
         "icon-sm":
           "size-7 rounded-[min(var(--radius-md),12px)] in-data-[slot=button-group]:rounded-lg",
         "icon-lg": "size-9",
+        // 48 px high, like the fields and buttons of the mockup's login card.
+        touch: "h-12 gap-2 px-6 text-base",
       },
     },
     defaultVariants: {
