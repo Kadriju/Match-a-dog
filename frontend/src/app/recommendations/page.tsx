@@ -166,13 +166,19 @@ export default function RecommendationsPage() {
 
   return (
     <Shell>
-      {dismissError && (
-        <p className="text-sm text-destructive" role="alert">
+          {dismissError && (
+        <p
+          className="rounded-xl bg-card p-3 text-sm text-destructive shadow-sm"
+          role="alert"
+        >
           {dismissError}
         </p>
       )}
       {connectError && (
-        <p className="text-sm text-destructive" role="alert">
+        <p
+          className="rounded-xl bg-card p-3 text-sm text-destructive shadow-sm"
+          role="alert"
+        >
           {connectError}
         </p>
       )}
@@ -196,8 +202,16 @@ export default function RecommendationsPage() {
 
 function Shell({ children }: { children: ReactNode }) {
   return (
-    <main className="mx-auto max-w-3xl space-y-6 p-4 sm:p-6">
-      <h1 className="text-2xl font-bold">Your recommendations</h1>
+    <main className="mx-auto w-full max-w-3xl space-y-6 p-4 sm:p-6">
+      <header>
+        <p className="font-kalam text-xl font-bold text-logo-frame">
+          Waiting for you
+        </p>
+        <h1 className="text-3xl font-bold">
+          Your{" "}
+          <span className="font-kalam text-deep-green">recommendations</span>
+        </h1>
+      </header>
       {children}
     </main>
   );

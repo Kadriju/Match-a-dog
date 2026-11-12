@@ -70,24 +70,27 @@ export function RecommendationCard({
 }: CardProps) {
   const facts = factsFor(bio);
 
-  return (
-    <article className="flex flex-col gap-4 rounded-xl border bg-card p-4 text-card-foreground shadow-sm sm:flex-row sm:items-center">
+    return (
+    <article className="flex flex-col gap-5 rounded-3xl bg-card p-5 text-card-foreground shadow-lg sm:flex-row sm:items-center sm:p-6">
       <Avatar name={user.name} pictureUrl={user.pictureUrl} />
 
-      <div className="min-w-0 flex-1 space-y-2">
-        <h2 className="text-lg font-semibold">{user.name}</h2>
-        <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
+      <div className="min-w-0 flex-1 space-y-3">
+        <h2 className="text-xl font-bold">{user.name}</h2>
+        <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-base">
           {facts.map((fact) => (
             <Fragment key={fact.name}>
               <dt className="text-muted-foreground">{fact.name}</dt>
-              <dd>{fact.value}</dd>
+              <dd className="font-medium">{fact.value}</dd>
             </Fragment>
           ))}
         </dl>
       </div>
 
-      <div className="flex gap-2 sm:flex-col">
+      <div className="flex flex-col gap-2 sm:w-44">
         <Button
+          variant="main"
+          size="touch"
+          className="w-full"
           onClick={onConnect}
           disabled={busy || connectState !== "idle"}
         >
@@ -97,12 +100,18 @@ export function RecommendationCard({
               ? "Sending…"
               : "Connect"}
         </Button>
-        <Button variant="outline" onClick={onDismiss} disabled={busy}>
+        <Button
+          variant="yellow"
+          size="touch"
+          className="w-full"
+          onClick={onDismiss}
+          disabled={busy}
+        >
           Dismiss
         </Button>
         <Link
           href={`/users/${user.id}`}
-          className="py-2 text-center text-sm font-medium underline"
+          className="flex min-h-12 items-center justify-center rounded-xl text-base font-semibold text-soft-dark-purple underline"
         >
           View profile
         </Link>
