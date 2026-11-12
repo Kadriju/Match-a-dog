@@ -3,6 +3,7 @@ import { Poppins, Kalam } from "next/font/google";
 import "./globals.css";
 import { cn } from "@/lib/utils";
 import { AuthProvider } from "@/components/auth-provider";
+import { Footer } from "@/components/footer";
 import { Header } from "@/components/header";
 import { RealtimeProvider } from "@/components/realtime-provider";
 
@@ -41,6 +42,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <RealtimeProvider>
           <Header />
           <div className="flex flex-1 flex-col">{children}</div>
+          <Footer />
           </RealtimeProvider>
         </AuthProvider>
       </body>
