@@ -32,6 +32,7 @@ import {
   mockGetUser,
   mockGetUserBio,
 } from "./mock-recommendations-api";
+import { mockGetUserProfile } from "./mock-user-profile-api";
 import type { LoginRequest, Me, RegisterRequest } from "@/types/auth";
 import type { ChatMessage, ChatSummary, MessagePage } from "@/types/chat";
 import type { Bio, BioUpdate, Profile, ProfileUpdate } from "@/types/profile";
@@ -158,6 +159,13 @@ export function getUser(id: number): Promise<UserSummary> {
 export function getUserBio(id: number): Promise<Bio> {
   if (USE_MOCKS) return mockGetUserBio(id);
   return request<Bio>(`/users/${id}/bio`);
+}
+
+
+// "About me" of another user (404 when the user doesn't exist or is hidden).
+export function getUserProfile(id: number): Promise<Profile> {
+  if (USE_MOCKS) return mockGetUserProfile(id);
+  return request<Profile>(`/users/${id}/profile`);
 }
 
 // Hides this user from the recommendations for good.

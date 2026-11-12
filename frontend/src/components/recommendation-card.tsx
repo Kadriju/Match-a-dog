@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { Fragment } from "react";
 import { Avatar } from "@/components/avatar";
 import { Button } from "@/components/ui/button";
@@ -99,6 +100,12 @@ export function RecommendationCard({
         <Button variant="outline" onClick={onDismiss} disabled={busy}>
           Dismiss
         </Button>
+        <Link
+          href={`/users/${user.id}`}
+          className="py-2 text-center text-sm font-medium underline"
+        >
+          View profile
+        </Link>
       </div>
     </article>
   );
