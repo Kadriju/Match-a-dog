@@ -36,6 +36,7 @@ export default function ConnectionsPage() {
   const [matched, setMatched] = useState<UserSummary | null>(null); // just accepted
 
   useEffect(() => {
+    let active = true;
     async function load() {
       try {
         const [requestIds, connectionIds] = await Promise.all([
@@ -46,8 +47,9 @@ export default function ConnectionsPage() {
           loadUsers(requestIds),
           loadUsers(connectionIds),
         ]);
-        setState({ status: "ready", requests, connections });
+        if (active) setState({ status: "ready", requests, connections });
       } catch (err) {
+        if (!active) return;
         if (err instanceof ApiError && err.status === 401) {
           router.push("/login");
           return;
@@ -59,6 +61,12 @@ export default function ConnectionsPage() {
       }
     }
     void load();
+    // Leaving the page (it may stay alive in the background): forget what it
+    // showed, so coming back never shows the old list first.
+    return () => {
+      active = false;
+      setState({ status: "loading" });
+    };
   }, [router]);
 
   // Runs one call for one user and shows a message if it fails.
