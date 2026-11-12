@@ -45,10 +45,12 @@ export default function RecommendationsPage() {
   const [connect, setConnect] = useState<Record<number, ConnectState>>({});
 
   useEffect(() => {
+    let active = true;
     async function load() {
       try {
         // No recommendations until the profile is complete.
         const me = await getMe();
+        if (!active) return;
         if (!me.profileComplete) {
           setState({ status: "incomplete" });
           return;
@@ -61,8 +63,9 @@ export default function RecommendationsPage() {
         const entries = results.flatMap((r) =>
           r.status === "fulfilled" ? [r.value] : [],
         );
-                setState({ status: "ready", entries, role: me.role });
+        if (active) setState({ status: "ready", entries, role: me.role });
       } catch (err) {
+        if (!active) return;
         if (err instanceof ApiError && err.status === 401) {
           router.push("/login");
           return;
@@ -74,6 +77,12 @@ export default function RecommendationsPage() {
       }
     }
     void load();
+    // Leaving the page (it may stay alive in the background): forget what it
+    // showed, so coming back never shows the old list first.
+    return () => {
+      active = false;
+      setState({ status: "loading" });
+    };
   }, [router]);
 
   async function handleDismiss(id: number) {
