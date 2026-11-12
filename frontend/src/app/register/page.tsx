@@ -42,12 +42,18 @@ function RegisterForm() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   // The start page buttons open /register?role=adopter or /register?role=dog.
+  // The address is read on every render (not only once), so the form always
+  // follows it. A role the user clicks themselves wins over the address.
   const roleInAddress = useSearchParams().get("role");
   let startRole: Role = DEFAULT_ROLE;
   if (roleInAddress === "adopter" || roleInAddress === "dog") {
     startRole = roleInAddress;
   }
-  const [role, setRole] = useState<Role>(startRole);
+  const [pickedRole, setRole] = useState<Role | null>(null);
+  let role: Role = startRole;
+  if (pickedRole !== null) {
+    role = pickedRole;
+  }
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState("");
   const [submitting, setSubmitting] = useState(false);
