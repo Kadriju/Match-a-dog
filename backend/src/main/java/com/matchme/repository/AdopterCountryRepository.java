@@ -8,5 +8,7 @@ public interface AdopterCountryRepository extends JpaRepository<AdopterCountry, 
 
     List<AdopterCountry> findByAppUserIdOrderById(Long appUserId);
 
+    java.util.List<AdopterCountry> findByAppUserIdIn(java.util.Collection<Long> appUserIds);
+
     void deleteByAppUserId(Long appUserId);
 }
