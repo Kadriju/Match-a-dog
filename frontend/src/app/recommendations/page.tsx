@@ -20,6 +20,7 @@ import {
 import type { Bio } from "@/types/profile";
 import type { Me } from "@/types/auth";
 import type { UserSummary } from "@/types/user";
+import { Notice, alertIcon, heartIcon } from "@/components/notice";
 
 type Entry = { user: UserSummary; bio: Bio };
 
@@ -125,10 +126,14 @@ export default function RecommendationsPage() {
     }
   }
 
-  if (state.status === "loading") {
+   if (state.status === "loading") {
     return (
       <Shell>
-        <p>Loading…</p>
+        <div role="status" className="space-y-5">
+          <span className="sr-only">Loading your recommendations…</span>
+          <CardSkeleton />
+          <CardSkeleton />
+        </div>
       </Shell>
     );
   }
@@ -136,9 +141,14 @@ export default function RecommendationsPage() {
   if (state.status === "error") {
     return (
       <Shell>
-        <p className="text-destructive" role="alert">
-          {state.message}
-        </p>
+        <Notice
+          alert
+          tint="bg-soft-peach"
+          icon={alertIcon}
+          title="Something went wrong"
+        >
+          <p className="text-muted-foreground">{state.message}</p>
+        </Notice>
       </Shell>
     );
   }
@@ -146,20 +156,45 @@ export default function RecommendationsPage() {
   if (state.status === "incomplete") {
     return (
       <Shell>
-        <p>Complete your profile to see your recommendations.</p>
-        <Link href="/profile" className={buttonVariants()}>
-          Go to my profile
-        </Link>
+        <Notice
+          tint="bg-pastel-yellow"
+          icon={heartIcon}
+          title="One more step"
+        >
+          <p className="text-muted-foreground">
+            Complete your profile to see your recommendations.
+          </p>
+          <Link
+            href="/profile"
+            className={buttonVariants({ variant: "main", size: "touch" })}
+          >
+            Go to my profile
+          </Link>
+        </Notice>
       </Shell>
     );
   }
 
-   if (state.entries.length === 0) {
+  if (state.entries.length === 0) {
     // Adopters look for dogs, dogs look for adopters.
     const others = state.role === "adopter" ? "dogs" : "people";
     return (
       <Shell>
-        <p>{`No recommendations right now. Check back later, more ${others} join all the time.`}</p>
+        <Notice
+          tint="bg-powder-blue"
+          icon={heartIcon}
+          title="No recommendations right now"
+        >
+          <p className="text-muted-foreground">
+            {`Check back later, more ${others} join all the time.`}
+          </p>
+          <Link
+            href="/connections"
+            className={buttonVariants({ variant: "yellow", size: "touch" })}
+          >
+            See my connections
+          </Link>
+        </Notice>
       </Shell>
     );
   }
@@ -182,7 +217,7 @@ export default function RecommendationsPage() {
           {connectError}
         </p>
       )}
-      <ul className="space-y-4">
+      <ul className="space-y-5">
         {state.entries.map(({ user, bio }) => (
           <li key={user.id}>
             <RecommendationCard
@@ -214,5 +249,22 @@ function Shell({ children }: { children: ReactNode }) {
       </header>
       {children}
     </main>
+  );
+}
+
+// A grey placeholder card shown while the recommendations load.
+function CardSkeleton() {
+  return (
+    <div
+      aria-hidden="true"
+      className="flex animate-pulse flex-col gap-5 rounded-3xl bg-card p-5 shadow-lg sm:flex-row sm:items-center sm:p-6"
+    >
+      <div className="size-24 shrink-0 rounded-full bg-soft-beige" />
+      <div className="flex-1 space-y-3">
+        <div className="h-6 w-40 max-w-full rounded-md bg-soft-beige" />
+        <div className="h-4 w-56 max-w-full rounded-md bg-soft-beige" />
+        <div className="h-4 w-44 max-w-full rounded-md bg-soft-beige" />
+      </div>
+    </div>
   );
 }
