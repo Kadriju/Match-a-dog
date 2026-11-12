@@ -7,4 +7,6 @@ import org.springframework.data.jpa.repository.JpaRepository;
 public interface AdopterPreferenceRepository extends JpaRepository<AdopterPreference, Long> {
 
     Optional<AdopterPreference> findByAppUserId(Long appUserId);
+
+    java.util.List<AdopterPreference> findByAppUserIdIn(java.util.Collection<Long> appUserIds);
 }
