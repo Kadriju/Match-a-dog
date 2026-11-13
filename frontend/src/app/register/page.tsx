@@ -112,19 +112,21 @@ function RegisterForm() {
     }
   }
 
-  return (
+    return (
     <div className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center px-4 py-8">
-      <div className="rounded-xl border bg-card p-6 text-card-foreground shadow-sm">
-        <h1 className="mb-6 text-2xl font-bold">Create your account</h1>
+      <div className="rounded-3xl bg-card p-6 text-card-foreground shadow-xl sm:p-7">
+        <p className="font-kalam text-xl font-bold text-logo-frame">Join the pack</p>
+        <h1 className="mb-6 text-2xl font-bold">
+          Create your <span className="font-kalam text-deep-green">account</span>
+        </h1>
 
         <form onSubmit={handleSubmit} noValidate className="space-y-4">
           <div className="space-y-2">
-            <Label htmlFor="name">
-               {NAME_LABELS[role]}
-            </Label>
+            <Label htmlFor="name">{NAME_LABELS[role]}</Label>
             <Input
               id="name"
               autoComplete="name"
+              className="h-12"
               value={name}
               onChange={(e) => setName(e.target.value)}
               aria-invalid={!!fieldErrors.name}
@@ -140,6 +142,7 @@ function RegisterForm() {
               id="email"
               type="email"
               autoComplete="email"
+              className="h-12"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               aria-invalid={!!fieldErrors.email}
@@ -155,6 +158,7 @@ function RegisterForm() {
               id="password"
               type="password"
               autoComplete="new-password"
+              className="h-12"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               aria-invalid={!!fieldErrors.password}
@@ -165,19 +169,29 @@ function RegisterForm() {
           </div>
 
           <fieldset className="space-y-2">
-            <legend className="text-sm font-medium">I am...</legend>
-                    {ROLES.map((r) => (
-              <label key={r} className="flex items-center gap-2 text-sm">
-                <input
-                  type="radio"
-                  name="role"
-                  value={r}
-                  checked={role === r}
-                  onChange={() => setRole(r)}
-                />
-                {ROLE_LABELS[r]}
-              </label>
-            ))}
+            <legend className="mb-2 text-sm font-medium">I am...</legend>
+            <div className="grid gap-2 sm:grid-cols-2">
+              {ROLES.map((r) => (
+                <label
+                  key={r}
+                  className={`flex min-h-12 cursor-pointer items-center gap-2 rounded-xl border px-4 text-sm font-medium transition-colors ${
+                    role === r
+                      ? "border-primary bg-pastel-yellow"
+                      : "border-input bg-field hover:bg-soft-beige"
+                  }`}
+                >
+                  <input
+                    type="radio"
+                    name="role"
+                    value={r}
+                    className="accent-primary"
+                    checked={role === r}
+                    onChange={() => setRole(r)}
+                  />
+                  {ROLE_LABELS[r]}
+                </label>
+              ))}
+            </div>
             {fieldErrors.role && (
               <p className="text-sm text-destructive">{fieldErrors.role}</p>
             )}
@@ -189,14 +203,20 @@ function RegisterForm() {
             </p>
           )}
 
-          <Button type="submit" className="w-full" disabled={submitting}>
+          <Button
+            type="submit"
+            variant="main"
+            size="touch"
+            className="w-full"
+            disabled={submitting}
+          >
             {submitting ? "Creating account..." : "Register"}
           </Button>
         </form>
 
         <p className="mt-4 text-sm">
           Already have an account?{" "}
-          <Link href="/login" className="font-medium underline">
+          <Link href="/login" className="font-semibold text-soft-dark-purple underline">
             Log in
           </Link>
         </p>
