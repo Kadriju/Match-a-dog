@@ -15,6 +15,7 @@ import {
   rejectRequest,
 } from "@/lib/api";
 import type { UserSummary } from "@/types/user";
+import { Notice, alertIcon, bubbleIcon, heartIcon } from "@/components/notice";
 
 type State =
   | { status: "loading" }
@@ -121,10 +122,15 @@ export default function ConnectionsPage() {
     if (matched?.id === user.id) setMatched(null);
   }
 
-  if (state.status === "loading") {
+    if (state.status === "loading") {
     return (
       <Shell>
-        <p>Loading…</p>
+        <div role="status" className="space-y-3">
+          <span className="sr-only">Loading your connections…</span>
+          <RowSkeleton />
+          <RowSkeleton />
+          <RowSkeleton />
+        </div>
       </Shell>
     );
   }
@@ -132,9 +138,14 @@ export default function ConnectionsPage() {
   if (state.status === "error") {
     return (
       <Shell>
-        <p className="text-destructive" role="alert">
-          {state.message}
-        </p>
+        <Notice
+          alert
+          tint="bg-soft-peach"
+          icon={alertIcon}
+          title="Something went wrong"
+        >
+          <p className="text-muted-foreground">{state.message}</p>
+        </Notice>
       </Shell>
     );
   }
@@ -145,16 +156,26 @@ export default function ConnectionsPage() {
           to screen readers. */}
       <div role="status">
         {matched && (
-          <div className="space-y-3 rounded-xl border bg-card p-4 shadow-sm">
-            <p className="text-lg font-semibold">
+          <div className="space-y-4 rounded-3xl bg-card p-6 shadow-lg">
+            <div className="flex size-10 items-center justify-center rounded-[10px] bg-pastel-yellow text-foreground">
+              {heartIcon}
+            </div>
+            <p className="text-xl font-bold">
               A match made in heaven. Oh my dog! 🎉
             </p>
             <p>You can now chat with {matched.name}.</p>
-            <div className="flex flex-wrap gap-2">
-              <Link href={`/chat/${matched.id}`} className={buttonVariants()}>
+            <div className="grid grid-cols-2 gap-2 sm:flex">
+              <Link
+                href={`/chat/${matched.id}`}
+                className={buttonVariants({ variant: "main", size: "touch" })}
+              >
                 Open chat
               </Link>
-              <Button variant="ghost" onClick={() => setMatched(null)}>
+              <Button
+                variant="yellow"
+                size="touch"
+                onClick={() => setMatched(null)}
+              >
                 Close
               </Button>
             </div>
@@ -163,31 +184,44 @@ export default function ConnectionsPage() {
       </div>
 
       {problem && (
-        <p className="text-sm text-destructive" role="alert">
+        <p
+          className="rounded-xl bg-card p-3 text-sm text-destructive shadow-sm"
+          role="alert"
+        >
           {problem}
         </p>
       )}
 
       <section className="space-y-3">
-        <h2 className="text-xl font-semibold">Requests</h2>
+        <h2 className="text-xl font-bold">Requests</h2>
         {state.requests.length === 0 ? (
-          <p className="text-muted-foreground">
-            No requests right now. When someone wants to connect with you, you
-            will see it here.
-          </p>
+          <Notice
+            tint="bg-powder-blue"
+            icon={bubbleIcon}
+            title="No requests right now"
+          >
+            <p className="text-muted-foreground">
+              When someone wants to connect with you, you will see it here.
+            </p>
+          </Notice>
         ) : (
-          <ul className="space-y-2">
+          <ul className="space-y-3">
             {state.requests.map((user) => (
               <li key={user.id}>
                 <UserRow user={user}>
                   <Button
+                    variant="main"
+                    size="touch"
+                    className="w-full sm:w-auto"
                     onClick={() => void handleAccept(user)}
                     disabled={busyId !== null}
                   >
                     Accept
                   </Button>
                   <Button
-                    variant="outline"
+                    variant="yellow"
+                    size="touch"
+                    className="w-full sm:w-auto"
                     onClick={() => void handleReject(user)}
                     disabled={busyId !== null}
                   >
@@ -201,35 +235,47 @@ export default function ConnectionsPage() {
       </section>
 
       <section className="space-y-3">
-        <h2 className="text-xl font-semibold">Your connections</h2>
+        <h2 className="text-xl font-bold">Your connections</h2>
         {state.connections.length === 0 ? (
-          <div className="space-y-3">
+          <Notice
+            tint="bg-pastel-yellow"
+            icon={heartIcon}
+            title="No connections yet"
+          >
             <p className="text-muted-foreground">
-              No connections yet. Send a request to someone from your
-              recommendations.
+              Send a request to someone from your recommendations.
             </p>
             <Link
               href="/recommendations"
-              className={buttonVariants({ variant: "outline" })}
+              className={buttonVariants({ variant: "yellow", size: "touch" })}
             >
               See my recommendations
             </Link>
-          </div>
+          </Notice>
         ) : (
-          <ul className="space-y-2">
+          <ul className="space-y-3">
             {state.connections.map((user) =>
               confirmId === user.id ? (
                 <li key={user.id}>
                   <UserRow user={user}>
-                    <span className="text-sm">Disconnect from {user.name}?</span>
+                    <span className="col-span-2 text-base font-medium sm:col-span-1">
+                      Disconnect from {user.name}?
+                    </span>
                     <Button
                       variant="destructive"
+                      size="touch"
+                      className="w-full sm:w-auto"
                       onClick={() => void handleDisconnect(user)}
                       disabled={busyId !== null}
                     >
                       Yes, disconnect
                     </Button>
-                    <Button variant="ghost" onClick={() => setConfirmId(null)}>
+                    <Button
+                      variant="yellow"
+                      size="touch"
+                      className="w-full sm:w-auto"
+                      onClick={() => setConfirmId(null)}
+                    >
                       Cancel
                     </Button>
                   </UserRow>
@@ -239,12 +285,18 @@ export default function ConnectionsPage() {
                   <UserRow user={user}>
                     <Link
                       href={`/chat/${user.id}`}
-                      className={buttonVariants()}
+                      className={buttonVariants({
+                        variant: "main",
+                        size: "touch",
+                        className: "w-full sm:w-auto",
+                      })}
                     >
                       Open chat
                     </Link>
                     <Button
-                      variant="outline"
+                      variant="yellow"
+                      size="touch"
+                      className="w-full sm:w-auto"
                       onClick={() => setConfirmId(user.id)}
                       disabled={busyId !== null}
                     >
@@ -261,27 +313,49 @@ export default function ConnectionsPage() {
   );
 }
 
-// One person: picture and name (links to the profile), buttons on the right.
-// On a phone the buttons go under the name.
+// One person: picture and name (links to the profile), buttons next to it.
+// On a phone the buttons go under the name, side by side.
 function UserRow({ user, children }: { user: UserSummary; children: ReactNode }) {
   return (
-    <div className="flex flex-col gap-3 rounded-lg border p-3 sm:flex-row sm:items-center">
+    <div className="flex flex-col gap-4 rounded-2xl bg-card p-4 shadow-md sm:flex-row sm:items-center">
       <Link
         href={`/users/${user.id}`}
-        className="flex min-w-0 flex-1 items-center gap-3 hover:underline"
+        className="flex min-h-12 min-w-0 flex-1 items-center gap-3 hover:underline"
       >
         <Avatar name={user.name} pictureUrl={user.pictureUrl} size="sm" />
-        <span className="truncate font-semibold">{user.name}</span>
+        <span className="truncate text-lg font-semibold">{user.name}</span>
       </Link>
-      <div className="flex flex-wrap items-center gap-2">{children}</div>
+      <div className="grid grid-cols-2 items-center gap-2 sm:flex">
+        {children}
+      </div>
+    </div>
+  );
+}
+
+// A grey placeholder row shown while the connections load.
+function RowSkeleton() {
+  return (
+    <div
+      aria-hidden="true"
+      className="flex animate-pulse items-center gap-3 rounded-2xl bg-card p-4 shadow-md"
+    >
+      <div className="size-12 shrink-0 rounded-full bg-soft-beige" />
+      <div className="h-5 w-32 rounded-md bg-soft-beige" />
     </div>
   );
 }
 
 function Shell({ children }: { children: ReactNode }) {
   return (
-    <main className="mx-auto max-w-3xl space-y-6 p-4 sm:p-6">
-      <h1 className="text-2xl font-bold">Connections</h1>
+    <main className="mx-auto w-full max-w-3xl space-y-6 p-4 sm:p-6">
+      <header>
+        <p className="font-kalam text-xl font-bold text-logo-frame">
+          Tail wags and hellos
+        </p>
+        <h1 className="text-3xl font-bold">
+          Your <span className="font-kalam text-deep-green">connections</span>
+        </h1>
+      </header>
       {children}
     </main>
   );
