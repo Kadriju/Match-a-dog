@@ -134,7 +134,7 @@ export function LoginCard() {
           </p>
         )}
 
-        <Button type="submit" size="touch" className="w-full font-semibold" disabled={submitting}>
+        <Button type="submit" variant="main" size="touch" className="w-full font-semibold" disabled={submitting}>
           {submitting ? "Logging in..." : "Log in"}
         </Button>
 
