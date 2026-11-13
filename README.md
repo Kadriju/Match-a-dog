@@ -4,7 +4,18 @@ A dog adoption matching app: adopters are matched with shelter dogs based on lif
 
 ## Project overview
 
-TODO: short description, the two roles (adopter and dog), and how matching works.
+Match-Me recommends dogs to people who want to adopt, and people to dogs that need a home.
+
+**Two roles.** When registering, a user chooses one of two roles:
+
+- **Adopter** ("I'm adopting"): describes their home and lifestyle (living space, yard, activity level, time the dog is alone, children, other pets, experience) and what kind of dog they want (size, energy level, age group), plus the countries they can adopt from.
+- **Dog** ("I'm listing a dog"): one account per dog. Describes the dog (size, age, sex, breed, energy level, temperament, good with kids, cats and dogs) and its ideal home (yard, experienced owner, how long it can be alone, small children, only pet).
+
+Matches are always between an adopter and a dog. Two adopters, or two dogs, are never recommended to each other.
+
+**How matching works, in short.** Deal-breakers rule a dog out first (for example a dog that needs a yard and an adopter without one). The rest get a score from 0 to 100 that works in both directions: does the dog fit what the adopter asked for, and does the adopter fit the dog's ideal home? Matches below 60 are never shown, and the best 10 are shown first. The full rules are in [How matching works](#how-matching-works).
+
+**What users can do.** Complete their profile, get up to 10 recommendations, dismiss them or send a connection request, accept or reject requests, chat in real time with their connections, and disconnect.
 
 ## Tech stack
 
@@ -59,6 +70,8 @@ You need: Git, Java 21, Node.js 24 LTS and Docker Desktop.
 
    The frontend runs on http://localhost:3000.
 
+   `npm run dev` reloads on every change, but every page is slower the first time it opens. To run the app at normal speed (for example for the review), use `npm run build` and then `npm run start` instead of `npm run dev`.
+
 Stop the database with `docker compose down` (your data is kept).
 
 ### Reset and test data
@@ -86,7 +99,38 @@ To start from an empty system, run only the drop command. To reset the whole dat
 
 ## Usage guide
 
-TODO
+The flow is the same for both roles; only the profile questions differ. To try both sides at once, use a normal browser window for one user and a private window for the other.
+
+1. **Register.** Click **Register**, enter a name, e-mail and password, and choose "I'm adopting" or "I'm listing a dog". You are logged in straight away.
+2. **Complete your profile.** Open **My profile** and fill in everything: about me, country and city, a profile picture (optional; JPEG, PNG or WebP up to 5 MB), and the matching questions. Adopters also choose what dog they want and at least one adoption country (their own country is selected already). Until the profile is complete, the recommendations page asks you to finish it. You can change everything later on the same page, including changing or removing the picture.
+3. **Recommendations.** Open **Recommendations** to see up to 10 matches, best first. When nobody matches (for example when you are the only user), the page says so instead of showing an error. Each card shows the main facts. **View profile** opens the full profile, **Dismiss** hides the match for good, and **Connect** sends a connection request.
+4. **Accept or reject.** The other user sees the request under **Connections → Requests** and can **Accept** or **Reject** it. After accepting, both users are connected.
+5. **Chat.** Only connected users can chat, and both see the same history. Open a chat with **Open chat** on the Connections page or on the connected user's profile. **Chats** lists all conversations, most recently active first. Messages arrive in real time, show the date and time, and an unread dot appears in the header and the chat list when a new message arrives. Older messages load page by page.
+6. **Disconnect.** On the Connections page, click **Disconnect** and confirm. The two users can no longer see each other's profiles or chat, and they are not recommended to each other again.
+7. **Log out** with **Log out** in the header.
+
+**Location.** Adopters choose the countries they can adopt from, and only dogs in those countries are recommended. This is how we define "a match that is not impractically far away": a dog is close enough when it is in a country the adopter said they would adopt from. Two users in different countries are therefore not matched until the adopter adds the dog's country.
+
+**Who can see a profile.** A profile is visible only when it is in your current recommendations, when there is a pending connection request between you (in either direction), or when you are connected. Any other profile answers "not found", the same as a user that does not exist. A user's e-mail is shown only to themselves.
+
+## API
+
+The backend is a REST API on http://localhost:8080. Every endpoint is described in [`docs/api.md`](docs/api.md); these are the ones the review checks:
+
+| Endpoint | Returns |
+| --- | --- |
+| `GET /users/{id}` | id, name and profile picture link |
+| `GET /users/{id}/profile` | id + "about me" information |
+| `GET /users/{id}/bio` | id + the biographical data used for matching |
+| `GET /me`, `/me/profile`, `/me/bio` | the same for the logged-in user (`/me` also has the user's own e-mail, role and whether the profile is complete) |
+| `GET /recommendations` | at most 10 ids, best first, nothing else |
+| `GET /connections` | ids of connected users, nothing else |
+| `GET /chats/{userId}/messages` | one page of chat history (paginated with `before` and `size`) |
+
+- Every user response includes the `id`.
+- `/users/{id}` endpoints answer **404** both when the user does not exist and when you are not allowed to see them, so nobody can tell the two apart.
+- Every endpoint except register, login and logout needs a logged-in user (401 otherwise).
+- Real-time messages and unread changes are pushed over a STOMP WebSocket (`ws://localhost:8080/ws`), so the frontend never polls.
 
 ## How matching works
 
@@ -142,6 +186,10 @@ The final score is the average of two scores, so a good match has to work for bo
 
 **Breed and sex are not scored.** The Project Plan calls them nice-to-haves, but adopters cannot choose a preferred breed or sex in their profile yet, so there is nothing to compare them with.
 
+**Temperament is not scored.** It is shown on the card and the profile so the adopter can decide, but adopters cannot choose a wanted temperament in their profile, so there is nothing to compare it with. The parts of temperament that decide whether an adoption works are covered by their own fields: energy level, and whether the dog is good with kids, cats and dogs.
+
+**Living space is not scored.** An apartment alone does not rule a dog out. What matters is whether the dog needs a yard, and that is a hard filter (a dog that needs a yard is never recommended to an adopter without one). Size and energy are scored separately. The "about me" texts are free text and are not used for matching either.
+
 
 ### 3. Threshold: 60
 
@@ -177,11 +225,37 @@ Only the matching tests (no database needed):
 
 The tests cover every case in `docs/matching-test-cases.md` and every rule the engine has. A good pair to try by hand in an empty system is Mari and Cookie, a poor one is Liis and Rocky (the four profiles are described in `docs/matching-test-cases.md`).
 
+**Good pair: adopter Mari and dog Cookie.** Both in Estonia.
+
+- Mari: house with a yard, medium activity, alone short (under 4 hours), some experience, no children, no other pets; wants a medium dog, medium energy, 2–5 years.
+- Cookie: medium male, 3 years, available, medium energy, friendly, can be alone medium, needs no yard or experienced owner, good with kids, cats and dogs.
+- **Expected:** Cookie is recommended to Mari, and Mari to Cookie.
+
+**Poor pair: adopter Liis and dog Rocky.** Both in Estonia, so the country does not decide it.
+
+- Liis: apartment without a yard, low activity, alone long (over 6 hours), first dog, young children, cats; wants a small dog, low energy, 6+ years.
+- Rocky: large male, 2 years, available, high energy, protective, can be alone short, needs a yard and an experienced owner, not good with kids, cats or dogs.
+- **Expected:** Rocky is not recommended to Liis, and Liis is not recommended to Rocky. Several rules reject him at once, so the result does not depend on one exact weight.
+
+To see the location rule, change Cookie's country to Latvia: Mari no longer gets him, although everything else matches.
+
 ## Notes
 
 - Dog profiles are visible only when recommended, requested or connected, because the assignment requires it.
 - Each dog is its own account in this version; on a real adoption platform, dogs would be listings owned by shelters.
+- Passwords are stored as BCrypt hashes. The login token is a JWT in an HTTP-only cookie, so the frontend never reads it. No API response contains a password hash, a token or another user's e-mail.
+- The full API is described in `docs/api.md`, and the allowed values (sizes, age groups, countries and so on) in `docs/shared-values.md`.
 
 ## Extra and bonus features
 
-TODO
+- **User experience:** our own design with a consistent palette and fonts, mobile-first layouts, 48 px touch-friendly buttons, designed loading, empty and error states, an onboarding start page, and a small celebration when two users match.
+- **Recommendation algorithm:** two-way scoring (the match has to work for both the adopter and the dog), deal-breaker filters, a minimum score, careful handling of `unknown` values, and unit tests for every rule (see [How matching works](#how-matching-works)).
+- **Fast with many users:** recommendations load all profiles in a few database queries instead of one query per user, so they stay fast with the seeded 200 users.
+
+Not built: the online/offline indicator, the typing indicator and proximity-based location.
+
+## Troubleshooting
+
+- **`docker compose up` says the name `matchme-db` is already in use:** another copy of the project is running its database. Run `docker compose down` in that copy's folder, then try again.
+- **The backend cannot connect to the database:** check that Docker Desktop is running and `docker compose ps` shows `healthy`, and that `.env` is in the repo root (not in `backend`).
+- **The frontend shows an old page or a strange build error after switching branches:** stop it, delete the `frontend/.next` folder (Windows: `Remove-Item -Recurse -Force .next` in the `frontend` folder), and start it again.
