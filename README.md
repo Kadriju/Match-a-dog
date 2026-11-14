@@ -1,6 +1,10 @@
 # Match-Me Web
 
-A dog adoption matching app: adopters are matched with shelter dogs based on lifestyle and needs, can connect, and chat in real time. //Kood match-me project.
+A dog adoption matching app that connects people who want to adopt a dog with dogs that need a home. Adopters describe their home and lifestyle and what kind of dog they are looking for. Each dog has its own account, managed by whoever cares for it: a shelter, a rescue organization, a foster home or the owner. The dog's profile describes the dog's personality, needs and its ideal home.
+
+The app recommends matches that work for both sides: adopters see dogs, and dogs see adopters. Either side can send a connection request. Once connected, the adopter chats in real time with the person who manages the dog's account.
+
+Built as the //Kood match-me project by a team of three.
 
 ## Project overview
 
@@ -8,7 +12,7 @@ Match-Me recommends dogs to people who want to adopt, and people to dogs that ne
 
 **Two roles.** When registering, a user chooses one of two roles:
 
-- **Adopter** ("I'm adopting"): describes their home and lifestyle (living space, yard, activity level, time the dog is alone, children, other pets, experience) and what kind of dog they want (size, energy level, age group), plus the countries they can adopt from.
+- **Adopter** ("I'm adopting"): describes their home and lifestyle (living space, yard, activity level, time the dog is alone, children, other pets, experience) and what kind of dog they want (size, energy level, age group and whether the dog must be good with cats or kids), plus the countries they can adopt from.
 - **Dog** ("I'm listing a dog"): one account per dog. Describes the dog (size, age, sex, breed, energy level, temperament, good with kids, cats and dogs) and its ideal home (yard, experienced owner, how long it can be alone, small children, only pet).
 
 Matches are always between an adopter and a dog. Two adopters, or two dogs, are never recommended to each other.
@@ -30,6 +34,12 @@ Matches are always between an adopter and a dog. Two adopters, or two dogs, are 
 You need: Git, Java 21, Node.js 24 LTS and Docker Desktop.
 
 1. Clone the repo and go into the folder.
+
+```bash
+   git clone https://gitea.kood.tech/kadrijuhkam/match-me-web.git
+   cd match-me-web
+```
+
 2. Copy `.env.example` to `.env` in the repo root and change the values:
 
 ```bash
@@ -190,7 +200,6 @@ The final score is the average of two scores, so a good match has to work for bo
 
 **Living space is not scored.** An apartment alone does not rule a dog out. What matters is whether the dog needs a yard, and that is a hard filter (a dog that needs a yard is never recommended to an adopter without one). Size and energy are scored separately. The "about me" texts are free text and are not used for matching either.
 
-
 ### 3. Threshold: 60
 
 Matches below 60 are never returned. The idea: a dog may have one weak spot, but not several. Examples from the weights above:
@@ -248,11 +257,23 @@ To see the location rule, change Cookie's country to Latvia: Mari no longer gets
 
 ## Extra and bonus features
 
-- **User experience:** our own design with a consistent palette and fonts, mobile-first layouts, 48 px touch-friendly buttons, designed loading, empty and error states, an onboarding start page, and a small celebration when two users match.
-- **Recommendation algorithm:** two-way scoring (the match has to work for both the adopter and the dog), deal-breaker filters, a minimum score, careful handling of `unknown` values, and unit tests for every rule (see [How matching works](#how-matching-works)).
-- **Fast with many users:** recommendations load all profiles in a few database queries instead of one query per user, so they stay fast with the seeded 200 users.
-
-Not built: the online/offline indicator, the typing indicator and proximity-based location.
+- **User experience:**
+  - Our own design with a consistent palette and fonts (Poppins and Kalam), and 48 px touch-friendly buttons.
+  - An onboarding start page whose buttons open the register page with the right role already chosen; the form's wording follows the role ("Your name" or "Dog's name").
+  - Designed loading placeholders, empty states and error messages; every empty state links onward (for example "See my recommendations").
+  - The profile form highlights which required fields are still missing, pre-selects the adopter's own country, and shows confetti when the profile is completed for the first time.
+  - Profiles show readable facts instead of raw codes, and a "Back" button returns to where you came from.
+  - A "match made in heaven" message with an "Open chat" shortcut when a request is accepted, and a confirmation step before disconnecting.
+  - Loading older messages does not make the chat jump.
+- **Accessibility:** loading and error messages are announced to screen readers, every page has a main heading, the role choice and all forms work with the keyboard, and links and buttons have clear labels.
+- **Recommendation algorithm:** on top of the required scoring and minimum score: deal-breaker filters, a score that has to work for both the adopter and the dog, fair handling of `unknown` values, and documented weights (see [How matching works](#how-matching-works)).
+- **Security beyond the requirements:**
+  - The JWT is kept in an HTTP-only cookie, so JavaScript on the page can never read it.
+  - Uploaded pictures are checked by their first bytes, not by the file name or the type the browser sends, because those can be faked. Stored files get random names, and the server checks every path, so a crafted file name cannot reach other files.
+- **Automated tests:** 114 backend tests: every matching rule, the review rules (at most 10 ids, profile visibility), connections, chat history, unread counts, real-time delivery over the WebSocket, and a check that the fast recommendations give the same result as the slow way.
+- **Fast with many users:** recommendations load all profiles in a few database queries instead of one query per user.
+- **Safe test data tools:** seeding twice is refused with a clear message, and the drop command only removes the fictitious `@seed.example` users, never real accounts.
+- **Documentation:** the full API in `docs/api.md`, the allowed values shared by the frontend and backend in `docs/shared-values.md`, and the matching test cases in `docs/matching-test-cases.md`.
 
 ## Troubleshooting
 
