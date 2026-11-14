@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { Fragment, Suspense, useEffect, useState, type ReactNode } from "react";
+import { Suspense, useEffect, useState, type ReactNode } from "react";
+import { Notice, alertIcon, heartIcon } from "@/components/notice";
 import { useAuth } from "@/components/auth-provider";
 import { Avatar } from "@/components/avatar";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -51,7 +52,7 @@ export default function UserProfilePage() {
     <Suspense
       fallback={
         <Shell>
-          <p>Loading…</p>
+          <LoadingView />
         </Shell>
       }
     >
@@ -144,17 +145,25 @@ function ProfileView() {
     }
   }
 
-  if (!validId || state.status === "notFound") {
+   if (!validId || state.status === "notFound") {
     return (
       <Shell>
-        <h1 className="text-2xl font-bold">Profile not found</h1>
-        <p>This profile doesn&apos;t exist or isn&apos;t available to you.</p>
-        <Link
-          href="/recommendations"
-          className={buttonVariants({ variant: "outline" })}
+        <h1 className="sr-only">Profile not found</h1>
+        <Notice
+          tint="bg-powder-blue"
+          icon={heartIcon}
+          title="Profile not found"
         >
-          Back to my recommendations
-        </Link>
+          <p className="text-muted-foreground">
+            This profile doesn&apos;t exist or isn&apos;t available to you.
+          </p>
+          <Link
+            href="/recommendations"
+            className={buttonVariants({ variant: "yellow", size: "touch" })}
+          >
+            Back to my recommendations
+          </Link>
+        </Notice>
       </Shell>
     );
   }
@@ -162,7 +171,7 @@ function ProfileView() {
   if (state.status === "loading") {
     return (
       <Shell>
-        <p>Loading…</p>
+        <LoadingView />
       </Shell>
     );
   }
@@ -170,9 +179,21 @@ function ProfileView() {
   if (state.status === "error") {
     return (
       <Shell>
-        <p className="text-destructive" role="alert">
-          Could not load this profile.
-        </p>
+        <h1 className="sr-only">Profile</h1>
+        <Notice
+          alert
+          tint="bg-soft-peach"
+          icon={alertIcon}
+          title="Something went wrong"
+        >
+          <p className="text-muted-foreground">Could not load this profile.</p>
+          <Link
+            href="/recommendations"
+            className={buttonVariants({ variant: "yellow", size: "touch" })}
+          >
+            Back to my recommendations
+          </Link>
+        </Notice>
       </Shell>
     );
   }
@@ -185,32 +206,49 @@ function ProfileView() {
       {/* Goes back to where the user came from: recommendations, connections or a chat. */}
       <Button
         variant="ghost"
-        className="h-10 self-start px-2"
+        className="h-12 self-start px-3 text-base"
         onClick={() => router.back()}
       >
         ← Back
       </Button>
 
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
+      <div className="flex flex-col gap-4 rounded-3xl bg-card p-5 text-card-foreground shadow-lg sm:flex-row sm:items-center sm:p-6">
         <Avatar name={user.name} pictureUrl={user.pictureUrl} />
         <div className="min-w-0 flex-1">
           <h1 className="text-2xl font-bold">{user.name}</h1>
           {place && <p className="text-muted-foreground">{place}</p>}
         </div>
 
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-col gap-2 sm:w-44">
           {relation === "connected" && (
-            <Link href={`/chat/${user.id}`} className={buttonVariants()}>
+            <Link
+              href={`/chat/${user.id}`}
+              className={buttonVariants({
+                variant: "main",
+                size: "touch",
+                className: "w-full",
+              })}
+            >
               Open chat
             </Link>
           )}
           {relation === "incoming" && (
-            <Link href="/connections" className={buttonVariants()}>
+            <Link
+              href="/connections"
+              className={buttonVariants({
+                variant: "main",
+                size: "touch",
+                className: "w-full",
+              })}
+            >
               Answer request
             </Link>
           )}
           {relation === "other" && (
             <Button
+              variant="main"
+              size="touch"
+              className="w-full"
               onClick={() => void handleConnect()}
               disabled={connect !== "idle"}
             >
@@ -220,30 +258,47 @@ function ProfileView() {
         </div>
       </div>
 
-      {relation === "incoming" && <p>{user.name} wants to connect with you.</p>}
+      {relation === "incoming" && (
+        <p className="rounded-xl bg-card p-3 shadow-sm">
+          {user.name} wants to connect with you.
+        </p>
+      )}
 
       {problem && (
-        <p className="text-sm text-destructive" role="alert">
+        <p
+          className="rounded-xl bg-card px-4 py-3 text-base text-destructive shadow-sm"
+          role="alert"
+        >
           {problem}
         </p>
       )}
 
-      <section className="space-y-2">
-        <h2 className="text-xl font-semibold">About me</h2>
+      <section className="space-y-3 rounded-3xl bg-card p-5 text-card-foreground shadow-lg sm:p-6">
+        <h2 className="text-xl font-bold">About me</h2>
         <p className="whitespace-pre-line">
           {profile.aboutMe || "Nothing written yet."}
         </p>
       </section>
 
       {bioFacts(bio).map((group) => (
-        <section key={group.title} className="space-y-2">
-          <h2 className="text-xl font-semibold">{group.title}</h2>
-          <dl className="grid grid-cols-1 gap-x-4 gap-y-1 sm:grid-cols-[auto_1fr]">
+        <section
+          key={group.title}
+          className="space-y-3 rounded-3xl bg-card p-5 text-card-foreground shadow-lg sm:p-6"
+        >
+          <h2 className="text-xl font-bold">{group.title}</h2>
+          <dl className="divide-y divide-text-dark/10">
             {group.facts.map((fact) => (
-              <Fragment key={fact.name}>
-                <dt className="text-muted-foreground">{fact.name}</dt>
-                <dd className="mb-2 sm:mb-0">{fact.value}</dd>
-              </Fragment>
+              <div
+                key={fact.name}
+                className="flex items-baseline justify-between gap-4 py-2.5"
+              >
+                <dt className="max-w-[55%] text-muted-foreground">
+                  {fact.name}
+                </dt>
+                <dd className="min-w-0 text-right font-semibold">
+                  {fact.value}
+                </dd>
+              </div>
             ))}
           </dl>
         </section>
@@ -252,8 +307,33 @@ function ProfileView() {
   );
 }
 
+// A grey placeholder shown while the profile loads.
+function LoadingView() {
+  return (
+    <div role="status" className="space-y-5">
+      <span className="sr-only">Loading the profile…</span>
+      <div
+        aria-hidden="true"
+        className="flex animate-pulse items-center gap-4 rounded-3xl bg-card p-5 shadow-lg"
+      >
+        <div className="size-20 shrink-0 rounded-full bg-soft-beige" />
+        <div className="space-y-3">
+          <div className="h-6 w-40 max-w-full rounded-md bg-soft-beige" />
+          <div className="h-4 w-24 rounded-md bg-soft-beige" />
+        </div>
+      </div>
+      <div
+        aria-hidden="true"
+        className="h-40 animate-pulse rounded-3xl bg-card shadow-lg"
+      />
+    </div>
+  );
+}
+
 function Shell({ children }: { children: ReactNode }) {
   return (
-    <main className="mx-auto flex max-w-3xl flex-col gap-6 p-4 sm:p-6">{children}</main>
+    <main className="mx-auto flex w-full min-w-0 max-w-3xl flex-1 flex-col gap-5 p-4 sm:p-6">
+      {children}
+    </main>
   );
 }
