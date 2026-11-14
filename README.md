@@ -258,7 +258,7 @@ To see the location rule, change Cookie's country to Latvia: Mari no longer gets
 ## Extra and bonus features
 
 - **User experience:**
-  - Our own design with a consistent palette and fonts (Poppins and Kalam), and 48 px touch-friendly buttons.
+    - Our own design with a consistent palette and fonts (Poppins and Kalam), 48 px touch-friendly buttons, and a friendly "Hi Name!" greeting in the header on every screen size.
   - An onboarding start page whose buttons open the register page with the right role already chosen; the form's wording follows the role ("Your name" or "Dog's name").
   - Designed loading placeholders, empty states and error messages; every empty state links onward (for example "See my recommendations").
   - The profile form highlights which required fields are still missing, pre-selects the adopter's own country, and shows confetti when the profile is completed for the first time.
