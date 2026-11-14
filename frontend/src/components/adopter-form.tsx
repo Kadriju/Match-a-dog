@@ -56,7 +56,6 @@ export function AdopterForm({
   }
 
   const bad = (key: string) => missing.includes(key);
-  const allSelected = countries.length === COUNTRIES.length;
   const p = bio.preferences;
 
   return (
@@ -100,11 +99,6 @@ export function AdopterForm({
       </Section>
 
       <Section title="Where can the dog be from?">
-        <CheckboxField
-          name="All countries"
-          value={allSelected}
-          onChange={(on) => onCountriesChange(on ? [...COUNTRIES] : [])}
-        />
         <CheckboxGroup name="Countries (pick at least one)" values={countries}
           options={COUNTRIES} invalid={bad("adoptionCountries")}
           onChange={onCountriesChange} />
