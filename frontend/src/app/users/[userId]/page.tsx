@@ -52,7 +52,7 @@ export default function UserProfilePage() {
     <Suspense
       fallback={
         <Shell>
-          <p>LoadingView</p>
+          <LoadingView />
         </Shell>
       }
     >
