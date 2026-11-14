@@ -241,7 +241,7 @@ function ChatView() {
       {messages.length === 0 ? (
         <p>No messages yet. Say hello!</p>
       ) : (
-        <ul className="space-y-3">
+        <ul className="flex-1 space-y-3">
           {messages.map((m) => {
             const mine = m.senderId === me?.id;
             return (
@@ -304,7 +304,7 @@ function ChatView() {
 
 function Shell({ children }: { children: ReactNode }) {
   return (
-    <main className="mx-auto flex w-full min-w-0 max-w-3xl flex-col gap-4 p-4 sm:p-6">
+    <main className="mx-auto flex w-full min-w-0 max-w-3xl flex-1 flex-col gap-4 p-4 sm:p-6">
       {children}
     </main>
   );

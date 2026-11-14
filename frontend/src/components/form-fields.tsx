@@ -227,7 +227,7 @@ export function SaveBar({
       </Button>
             <div className="min-h-24">
         {error && (
-          <p className="text-sm text-destructive" role="alert">
+          <p className="rounded-xl bg-card px-4 py-3 text-base text-destructive shadow-sm" role="alert">
             {error}
           </p>
         )}
