@@ -41,15 +41,15 @@ Our conventions:
 | POST | `/dismissals` | nothing (the user is hidden from recommendations) | week 2 | done |
 | PUT | `/me/picture` | `{ pictureUrl }` | #21 | done |
 | DELETE | `/me/picture` | nothing | #21 | done |
-| GET | `/connections` | ids of connected users | week 3 | agreed |
-| POST | `/connections/requests` | nothing (sends a request) | week 3 | agreed |
-| GET | `/connections/requests` | ids of users who sent you a request | week 3 | agreed |
-| POST | `/connections/requests/{userId}/accept` | nothing | week 3 | agreed |
-| POST | `/connections/requests/{userId}/reject` | nothing | week 3 | agreed |
-| DELETE | `/connections/{userId}` | nothing (disconnect) | week 3 | agreed |
-| GET | `/chats` | chat list, most recently active first | week 3 | agreed |
-| GET | `/chats/{userId}/messages` | one page of messages | week 3 | agreed |
-| POST | `/chats/{userId}/messages` | the saved message | week 3 | agreed |
+| GET | `/connections` | ids of connected users | week 3 | done |
+| POST | `/connections/requests` | nothing (sends a request) | week 3 | done |
+| GET | `/connections/requests` | ids of users who sent you a request | week 3 | done |
+| POST | `/connections/requests/{userId}/accept` | nothing | week 3 | done |
+| POST | `/connections/requests/{userId}/reject` | nothing | week 3 | done |
+| DELETE | `/connections/{userId}` | nothing (disconnect) | week 3 | done |
+| GET | `/chats` | chat list, most recently active first | week 3 | done |
+| GET | `/chats/{userId}/messages` | one page of messages | week 3 | done |
+| POST | `/chats/{userId}/messages` | the saved message | week 3 | done |
 | POST | `/chats/{userId}/read` | nothing (marks the chat as read) | #55 | done |
 
 Real-time delivery over the WebSocket is described under "WebSocket" below.
