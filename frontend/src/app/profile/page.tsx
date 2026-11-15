@@ -112,6 +112,14 @@ function ProfileEditor({
   const [outcome, setOutcome] = useState<Outcome>(null);
   const [error, setError] = useState<string | null>(null);
 
+
+  // The page stays alive in the background when the user goes to another page.
+  // Clear the saved/celebration message when they leave, so it doesn't show again
+  // when they come back.
+  useEffect(() => {
+    return () => setOutcome(null);
+  }, []);
+
   // While no country is saved and the user hasn't touched the list, the country from
   // "About me" is shown as ticked.
   const shownCountries: Country[] =
