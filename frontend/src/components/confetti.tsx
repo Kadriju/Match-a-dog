@@ -1,7 +1,3 @@
-// A short burst of falling confetti, drawn with plain CSS (no extra package).
-// The pieces are decorative, so screen readers skip them (aria-hidden).
-// People with "reduce motion" turned on don't see it (motion-reduce:hidden).
-
 const COLORS = ["#f5c542", "#6aa84f", "#2f5d3a", "#f28b82", "#8ab4f8"];
 
 // Fixed numbers worked out from the position, so every render looks the same.
