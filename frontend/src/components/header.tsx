@@ -124,9 +124,12 @@ function HeaderContent() {
             </div>
           )}
 
-          <nav aria-label="Main" className="flex items-center gap-2">
+          <nav aria-label="Main" className="flex min-w-0 items-center gap-2">
             {loggedIn && (
               <>
+                <span className="min-w-0 max-w-24 truncate font-kalam text-base font-bold text-dark-brown sm:max-w-40 lg:mr-2">
+                  Hi {user?.name}!
+                </span>
                 <div className="hidden items-center gap-1 lg:flex">
                   {LINKS.map((link) => (
                     <Link key={link.href} href={link.href} className={desktopLinkClass(link.href)}>
