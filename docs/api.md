@@ -455,6 +455,24 @@ When the number of unread messages from one user changes (a new message arrives,
 
 The frontend can show the unread icon (any `unreadCount` above 0) and move the chat to the top of the list without a refresh. A user only receives what is meant for them.
 
+### Typing: send to `/app/typing`, receive on `/user/queue/typing`
+
+While a user types a message, the browser tells the other user. Nothing is saved in the database.
+
+**Send** (browser to server, destination `/app/typing`): `userId` is the user the typing is meant for.
+
+```json
+{ "userId": 7 }
+```
+
+**Receive** (on `/user/queue/typing`): the other user gets this. `userId` is the user who is typing.
+
+```json
+{ "userId": 3 }
+```
+
+The server passes the event on only if the two users are connected. For anyone else, and for an unknown user, it does nothing and sends no error. The frontend sends the event at most once every 2 seconds while the user types, and shows "is typing" until no new event has arrived for a few seconds, or until the message arrives.
+
 ## Template for each endpoint
 
 ### `METHOD /path`
