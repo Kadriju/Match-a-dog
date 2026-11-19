@@ -434,8 +434,8 @@ Real-time messages come over STOMP on a WebSocket. The browser connects once, an
 
 - **Connect to:** `ws://localhost:8080/ws` (use the same host as `API_URL`, with `ws://` or `wss://` instead of `http://` or `https://`).
 - **Login:** the browser sends the same httpOnly JWT cookie as for the REST API, so the frontend sends no token. A connection without a valid cookie is refused.
-- **Subscribe to:** `/user/queue/messages`. Every user has their own queue, and a user only receives messages meant for them.
-- **Sending:** messages are not sent over the WebSocket. They are sent with `POST /chats/{userId}/messages`, and the saved message is then pushed to the receiver (see below). The sender gets the saved message in the response, not over the WebSocket.
+- **Subscribe to:** `/user/queue/messages`, `/user/queue/unread` and `/user/queue/typing`. Every user has their own queues, and a user only receives what is meant for them.
+- **Sending:** chat messages are not sent over the WebSocket. They are sent with `POST /chats/{userId}/messages`, and the saved message is then pushed to the receiver (see below). The sender gets the saved message in the response, not over the WebSocket. The only thing the browser sends over the WebSocket is the typing event (see below).
 
 ### New message: `/user/queue/messages`
 
