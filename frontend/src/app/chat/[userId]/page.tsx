@@ -297,11 +297,9 @@ function ChatView() {
         </ul>
       )}
 
-      {partnerTyping && (
-        <p className="text-sm text-muted-foreground" role="status" aria-live="polite">
-          {partner.name} is typing…
-        </p>
-      )}
+      <p className="min-h-6 text-sm text-foreground" role="status" aria-live="polite">
+        {partnerTyping ? `${partner.name} is typing…` : ""}
+      </p>
 
       {problem && (
         <p className="text-sm text-destructive" role="alert">
