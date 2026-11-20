@@ -434,8 +434,8 @@ Real-time messages come over STOMP on a WebSocket. The browser connects once, an
 
 - **Connect to:** `ws://localhost:8080/ws` (use the same host as `API_URL`, with `ws://` or `wss://` instead of `http://` or `https://`).
 - **Login:** the browser sends the same httpOnly JWT cookie as for the REST API, so the frontend sends no token. A connection without a valid cookie is refused.
-- **Subscribe to:** `/user/queue/messages`. Every user has their own queue, and a user only receives messages meant for them.
-- **Sending:** messages are not sent over the WebSocket. They are sent with `POST /chats/{userId}/messages`, and the saved message is then pushed to the receiver (see below). The sender gets the saved message in the response, not over the WebSocket.
+- **Subscribe to:** `/user/queue/messages`, `/user/queue/unread` and `/user/queue/typing`. Every user has their own queues, and a user only receives what is meant for them.
+- **Sending:** chat messages are not sent over the WebSocket. They are sent with `POST /chats/{userId}/messages`, and the saved message is then pushed to the receiver (see below). The sender gets the saved message in the response, not over the WebSocket. The only thing the browser sends over the WebSocket is the typing event (see below).
 
 ### New message: `/user/queue/messages`
 
@@ -454,6 +454,24 @@ When the number of unread messages from one user changes (a new message arrives,
 ```
 
 The frontend can show the unread icon (any `unreadCount` above 0) and move the chat to the top of the list without a refresh. A user only receives what is meant for them.
+
+### Typing: send to `/app/typing`, receive on `/user/queue/typing`
+
+While a user types a message, the browser tells the other user. Nothing is saved in the database.
+
+**Send** (browser to server, destination `/app/typing`): `userId` is the user the typing is meant for.
+
+```json
+{ "userId": 7 }
+```
+
+**Receive** (on `/user/queue/typing`): the other user gets this. `userId` is the user who is typing.
+
+```json
+{ "userId": 3 }
+```
+
+The server passes the event on only if the two users are connected. For anyone else, and for an unknown user, it does nothing and sends no error. The frontend sends the event at most once every 2 seconds while the user types, and shows "is typing" until no new event has arrived for a few seconds, or until the message arrives.
 
 ## Template for each endpoint
 

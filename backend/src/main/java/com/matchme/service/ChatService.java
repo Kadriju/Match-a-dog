@@ -129,6 +129,17 @@ public class ChatService {
         }
     }
 
+
+    // Tells a connected user that the sender is typing. Nothing is saved.
+    // Not connected, or an unknown user: nothing happens (a typing event has no HTTP answer).
+    public void typing(Long senderId, Long receiverId) {
+        if (receiverId == null || senderId.equals(receiverId)
+                || !connections.areConnected(senderId, receiverId)) {
+            return;
+        }
+        pushService.pushTyping(receiverId, senderId);
+    }
+
     // How many messages from `otherId` the user has not read yet.
     @Transactional(readOnly = true)
     public int unreadFrom(Long userId, Long otherId) {

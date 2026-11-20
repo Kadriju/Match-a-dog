@@ -4,6 +4,7 @@ import com.matchme.dto.MessageResponse;
 import com.matchme.dto.UnreadChangeResponse;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.stereotype.Service;
+import com.matchme.dto.TypingResponse;
 
 @Service
 public class ChatPushService {
@@ -23,5 +24,11 @@ public class ChatPushService {
     public void pushUnread(Long receiverId, Long fromUserId, int unreadCount) {
         messagingTemplate.convertAndSendToUser(String.valueOf(receiverId), "/queue/unread",
                 new UnreadChangeResponse(fromUserId, unreadCount));
+    }
+
+    // The other user is typing, on /user/queue/typing.
+    public void pushTyping(Long receiverId, Long fromUserId) {
+        messagingTemplate.convertAndSendToUser(String.valueOf(receiverId), "/queue/typing",
+                new TypingResponse(fromUserId));
     }
 }

@@ -21,6 +21,8 @@ const USE_MOCKS = process.env.NEXT_PUBLIC_USE_MOCKS === "true";
 export type RealtimeListener = {
   onMessage?: (message: ChatMessage) => void;
   onUnread?: (change: UnreadChange) => void;
+  // A connected user is typing to me. The number is the id of that user.
+  onTyping?: (userId: number) => void;
   // The connection came back after a break: reload your data, something may be missed.
   onResync?: () => void;
 };
@@ -28,6 +30,8 @@ export type RealtimeListener = {
 type RealtimeValue = {
   hasUnread: boolean;
   subscribe: (listener: RealtimeListener) => () => void;
+  // Tell a connected user that I am typing to them.
+  sendTyping: (toUserId: number) => void;
 };
 
 const RealtimeContext = createContext<RealtimeValue | null>(null);
@@ -40,6 +44,8 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
   // unread messages per chat partner: { partnerId: count }
   const [unread, setUnread] = useState<Record<number, number>>({});
   const listeners = useRef(new Set<RealtimeListener>());
+  // The open connection, so sendTyping can use it.
+  const clientRef = useRef<Client | null>(null);
 
   useEffect(() => {
     if (userId === undefined) return;
@@ -96,12 +102,23 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
             // a broken frame is ignored
           }
         });
+
+        client.subscribe("/user/queue/typing", (frame) => {
+          try {
+            const { userId: fromId } = JSON.parse(frame.body) as { userId: number };
+            listeners.current.forEach((l) => l.onTyping?.(fromId));
+          } catch {
+            // a broken frame is ignored
+          }
+        });
       },
     });
     client.activate();
+    clientRef.current = client;
 
     return () => {
       active = false;
+      clientRef.current = null;
       void client.deactivate();
     };
   }, [userId]);
@@ -113,10 +130,23 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
+  // "/app/typing" is the address the backend listens on (TypingController).
+  const sendTyping = useCallback((toUserId: number) => {
+    const client = clientRef.current;
+    if (!client?.connected) return;
+    client.publish({
+      destination: "/app/typing",
+      body: JSON.stringify({ userId: toUserId }),
+    });
+  }, []);
+
   const hasUnread =
     userId !== undefined && Object.values(unread).some((n) => n > 0);
 
-  const value = useMemo(() => ({ hasUnread, subscribe }), [hasUnread, subscribe]);
+  const value = useMemo(
+    () => ({ hasUnread, subscribe, sendTyping }),
+    [hasUnread, subscribe, sendTyping],
+  );
 
   return (
     <RealtimeContext.Provider value={value}>{children}</RealtimeContext.Provider>
