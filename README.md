@@ -36,8 +36,8 @@ You need: Git, Java 21, Node.js 24 LTS and Docker Desktop.
 1. Clone the repo and go into the folder.
 
 ```bash
-   git clone https://gitea.kood.tech/kadrijuhkam/match-me-web.git
-   cd match-me-web
+   git clone https://gitea.kood.tech/kadrijuhkam/web.git
+   cd web
 ```
 
 2. Copy `.env.example` to `.env` in the repo root and change the values:
@@ -115,7 +115,7 @@ The flow is the same for both roles; only the profile questions differ. To try b
 2. **Complete your profile.** Open **My profile** and fill in everything: about me, country and city, a profile picture (optional; JPEG, PNG or WebP up to 5 MB), and the matching questions. Adopters also choose what dog they want and at least one adoption country (their own country is selected already). Until the profile is complete, the recommendations page asks you to finish it. You can change everything later on the same page, including changing or removing the picture.
 3. **Recommendations.** Open **Recommendations** to see up to 10 matches, best first. When nobody matches (for example when you are the only user), the page says so instead of showing an error. Each card shows the main facts. **View profile** opens the full profile, **Dismiss** hides the match for good, and **Connect** sends a connection request.
 4. **Accept or reject.** The other user sees the request under **Connections → Requests** and can **Accept** or **Reject** it. After accepting, both users are connected.
-5. **Chat.** Only connected users can chat, and both see the same history. Open a chat with **Open chat** on the Connections page or on the connected user's profile. **Chats** lists all conversations, most recently active first. Messages arrive in real time, show the date and time, and an unread dot appears in the header and the chat list when a new message arrives. Older messages load page by page.
+5. **Chat.** Only connected users can chat, and both see the same history. Open a chat with **Open chat** on the Connections page or on the connected user's profile. **Chats** lists all conversations, most recently active first. Messages arrive in real time, show the date and time, and an unread dot appears in the header and the chat list when a new message arrives. Older messages load page by page. While the other user types, the chat shows "Name is typing…".
 6. **Disconnect.** On the Connections page, click **Disconnect** and confirm. The two users can no longer see each other's profiles or chat, and they are not recommended to each other again.
 7. **Log out** with **Log out** in the header.
 
@@ -140,7 +140,7 @@ The backend is a REST API on http://localhost:8080. Every endpoint is described 
 - Every user response includes the `id`.
 - `/users/{id}` endpoints answer **404** both when the user does not exist and when you are not allowed to see them, so nobody can tell the two apart.
 - Every endpoint except register, login and logout needs a logged-in user (401 otherwise).
-- Real-time messages and unread changes are pushed over a STOMP WebSocket (`ws://localhost:8080/ws`), so the frontend never polls.
+- Real-time messages, unread changes and typing events are pushed over a STOMP WebSocket (`ws://localhost:8080/ws`), so the frontend never polls. The only thing the browser sends over the WebSocket is the typing event, and the server passes it on only between connected users.
 
 ## How matching works
 
@@ -257,8 +257,10 @@ To see the location rule, change Cookie's country to Latvia: Mari no longer gets
 
 ## Extra and bonus features
 
-- **User experience:**
-    - Our own design with a consistent palette and fonts (Poppins and Kalam), 48 px touch-friendly buttons, and a friendly "Hi Name!" greeting in the header on every screen size.
+- **Typing indicator** 
+ - While a user types, the other user sees "Name is typing…" in the chat, in real time. It disappears a few seconds after they stop typing, or as soon as the message arrives. The server passes typing events on only between connected users, and nothing is saved.
+- **User experience:**  
+  - Our own design with a consistent palette and fonts (Poppins and Kalam), 48 px touch-friendly buttons, and a friendly "Hi Name!" greeting in the header on every screen size.
   - An onboarding start page whose buttons open the register page with the right role already chosen; the form's wording follows the role ("Your name" or "Dog's name").
   - Designed loading placeholders, empty states and error messages; every empty state links onward (for example "See my recommendations").
   - The profile form highlights which required fields are still missing, pre-selects the adopter's own country, and shows confetti when the profile is completed for the first time.
@@ -270,7 +272,7 @@ To see the location rule, change Cookie's country to Latvia: Mari no longer gets
 - **Security beyond the requirements:**
   - The JWT is kept in an HTTP-only cookie, so JavaScript on the page can never read it.
   - Uploaded pictures are checked by their first bytes, not by the file name or the type the browser sends, because those can be faked. Stored files get random names, and the server checks every path, so a crafted file name cannot reach other files.
-- **Automated tests:** 114 backend tests: every matching rule, the review rules (at most 10 ids, profile visibility), connections, chat history, unread counts, real-time delivery over the WebSocket, and a check that the fast recommendations give the same result as the slow way.
+- **Automated tests:** 116 backend tests: every matching rule, the review rules (at most 10 ids, profile visibility), connections, chat history, unread counts, real-time delivery over the WebSocket, the typing event, and a check that the fast recommendations give the same result as the slow way.
 - **Fast with many users:** recommendations load all profiles in a few database queries instead of one query per user.
 - **Safe test data tools:** seeding twice is refused with a clear message, and the drop command only removes the fictitious `@seed.example` users, never real accounts.
 - **Documentation:** the full API in `docs/api.md`, the allowed values shared by the frontend and backend in `docs/shared-values.md`, and the matching test cases in `docs/matching-test-cases.md`.
