@@ -14,6 +14,7 @@ import type { ReactNode } from "react";
 import { useAuth } from "@/components/auth-provider";
 import { API_URL, getChats } from "@/lib/api";
 import type { ChatMessage, UnreadChange } from "@/types/chat";
+import type { UserOnline } from "@/types/online";
 
 const USE_MOCKS = process.env.NEXT_PUBLIC_USE_MOCKS === "true";
 
@@ -23,6 +24,8 @@ export type RealtimeListener = {
   onUnread?: (change: UnreadChange) => void;
   // A connected user is typing to me. The number is the id of that user.
   onTyping?: (userId: number) => void;
+  // A related user came online or went offline.
+  onOnline?: (status: UserOnline) => void;
   // The connection came back after a break: reload your data, something may be missed.
   onResync?: () => void;
 };
@@ -107,6 +110,15 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
           try {
             const { userId: fromId } = JSON.parse(frame.body) as { userId: number };
             listeners.current.forEach((l) => l.onTyping?.(fromId));
+          } catch {
+            // a broken frame is ignored
+          }
+        });
+
+        client.subscribe("/user/queue/online", (frame) => {
+          try {
+            const status = JSON.parse(frame.body) as UserOnline;
+            listeners.current.forEach((l) => l.onOnline?.(status));
           } catch {
             // a broken frame is ignored
           }

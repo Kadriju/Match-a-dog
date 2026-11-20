@@ -37,6 +37,7 @@ Our conventions:
 | GET | `/users/{id}` | id, name, picture link | #3 | done |
 | GET | `/users/{id}/profile` | id + "about me" data | #3 | done |
 | GET | `/users/{id}/bio` | id + data used for matching | #3 | done |
+| GET | `/users/{id}/online` | `{ id, online }`: whether the user is online right now | online indicator | done |
 | GET | `/recommendations` | max 10 ids, best first | week 2 | done |
 | POST | `/dismissals` | nothing (the user is hidden from recommendations) | week 2 | done |
 | PUT | `/me/picture` | `{ pictureUrl }` | #21 | done |
@@ -430,11 +431,11 @@ Marks every message from `{userId}` to the caller as read. The frontend calls it
 
 ## WebSocket
 
-Real-time messages come over STOMP on a WebSocket. The browser connects once, and the server pushes new messages and unread changes to the user, so the frontend never has to poll.
+Real-time messages come over STOMP on a WebSocket. The browser connects once, and the server pushes new messages, unread changes, typing events and online status changes to the user, so the frontend never has to poll.
 
 - **Connect to:** `ws://localhost:8080/ws` (use the same host as `API_URL`, with `ws://` or `wss://` instead of `http://` or `https://`).
 - **Login:** the browser sends the same httpOnly JWT cookie as for the REST API, so the frontend sends no token. A connection without a valid cookie is refused.
-- **Subscribe to:** `/user/queue/messages`, `/user/queue/unread` and `/user/queue/typing`. Every user has their own queues, and a user only receives what is meant for them.
+- **Subscribe to:** `/user/queue/messages`, `/user/queue/unread`, `/user/queue/typing` and `/user/queue/online`. Every user has their own queues, and a user only receives what is meant for them.
 - **Sending:** chat messages are not sent over the WebSocket. They are sent with `POST /chats/{userId}/messages`, and the saved message is then pushed to the receiver (see below). The sender gets the saved message in the response, not over the WebSocket. The only thing the browser sends over the WebSocket is the typing event (see below).
 
 ### New message: `/user/queue/messages`
@@ -472,6 +473,20 @@ While a user types a message, the browser tells the other user. Nothing is saved
 ```
 
 The server passes the event on only if the two users are connected. For anyone else, and for an unknown user, it does nothing and sends no error. The frontend sends the event at most once every 2 seconds while the user types, and shows "is typing" until no new event has arrived for a few seconds, or until the message arrives.
+
+### Online status: `GET /users/{id}/online` and `/user/queue/online`
+
+A user is online while at least one of their browser tabs has the WebSocket open. Nothing is saved in the database.
+
+**`GET /users/{id}/online`** answers whether the user is online right now. Like the other `/users/{id}` endpoints, it answers 404 when the user does not exist or the caller may not see them.
+
+```json
+{ "id": 7, "online": true }
+```
+
+- **Errors:** 401 not logged in, 404 unknown or hidden user
+
+**Receive** (on `/user/queue/online`): when a user comes online (first tab) or goes offline (last tab closed), everyone with a connection or a request with that user gets the same JSON. Others see the status when they open the profile.
 
 ## Template for each endpoint
 

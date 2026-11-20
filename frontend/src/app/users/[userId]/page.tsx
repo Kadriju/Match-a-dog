@@ -6,6 +6,7 @@ import { Suspense, useEffect, useState, type ReactNode } from "react";
 import { Notice, alertIcon, heartIcon } from "@/components/notice";
 import { useAuth } from "@/components/auth-provider";
 import { Avatar } from "@/components/avatar";
+import { OnlineStatus } from "@/components/online-status";
 import { Button, buttonVariants } from "@/components/ui/button";
 import {
   ApiError,
@@ -217,6 +218,7 @@ function ProfileView() {
         <div className="min-w-0 flex-1">
           <h1 className="text-2xl font-bold">{user.name}</h1>
           {place && <p className="text-muted-foreground">{place}</p>}
+          <OnlineStatus userId={user.id} />
         </div>
 
         <div className="flex flex-col gap-2 sm:w-44">
