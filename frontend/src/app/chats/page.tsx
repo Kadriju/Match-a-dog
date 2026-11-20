@@ -10,6 +10,7 @@ import {
   type ReactNode,
 } from "react";
 import { Avatar } from "@/components/avatar";
+import { OnlineStatus } from "@/components/online-status";
 import { useRealtime } from "@/components/realtime-provider";
 import { ApiError, getChats, getUser } from "@/lib/api";
 import { formatDateTime } from "@/lib/format";
@@ -219,6 +220,7 @@ export default function ChatsPage() {
                   >
                     {chat.lastMessage}
                   </p>
+                  <OnlineStatus userId={chat.userId} />
                 </div>
                 {unread && (
                   <span

@@ -12,6 +12,7 @@ import {
 } from "react";
 import { useAuth } from "@/components/auth-provider";
 import { Avatar } from "@/components/avatar";
+import { OnlineStatus } from "@/components/online-status";
 import { Button, buttonVariants } from "@/components/ui/button";
 import {
   ApiError, getMessages, getUser, markChatRead, sendMessage,
@@ -251,7 +252,10 @@ function ChatView() {
           ← Chats
         </Link>
         <Avatar name={partner.name} pictureUrl={partner.pictureUrl} size="sm" />
-        <h1 className="truncate text-xl font-bold">{partner.name}</h1>
+        <div className="min-w-0">
+          <h1 className="truncate text-xl font-bold">{partner.name}</h1>
+          <OnlineStatus userId={partner.id} />
+        </div>
       </div>
 
    {hasMore && (

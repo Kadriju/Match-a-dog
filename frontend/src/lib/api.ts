@@ -36,6 +36,7 @@ import { mockGetUserProfile } from "./mock-user-profile-api";
 import type { LoginRequest, Me, RegisterRequest } from "@/types/auth";
 import type { ChatMessage, ChatSummary, MessagePage } from "@/types/chat";
 import type { Bio, BioUpdate, Profile, ProfileUpdate } from "@/types/profile";
+import type { UserOnline } from "@/types/online";
 import type { UserSummary } from "@/types/user";
 
 export { ApiError };
@@ -271,6 +272,12 @@ export function sendMessage(
 export function markChatRead(userId: number): Promise<void> {
   if (USE_MOCKS) return Promise.resolve();
   return request<void>(`/chats/${userId}/read`, { method: "POST" });
+}
+
+// Whether a user is online right now: { id, online }. 404 if you may not see them.
+export function getOnlineStatus(userId: number): Promise<UserOnline> {
+  if (USE_MOCKS) return Promise.resolve({ id: userId, online: false });
+  return request<UserOnline>(`/users/${userId}/online`);
 }
 
 // Turns a failed save into one line of text for the screen,
