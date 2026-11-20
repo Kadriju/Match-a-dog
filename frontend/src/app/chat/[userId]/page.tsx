@@ -47,7 +47,7 @@ export default function ChatPage() {
 function ChatView() {
   const router = useRouter();
   const { user: me } = useAuth();
-  const { subscribe } = useRealtime();
+  const { subscribe, sendTyping } = useRealtime();
   const params = useParams<{ userId: string }>();
   const userId = Number(params.userId);
   const validId = Number.isInteger(userId) && userId >= 1;
@@ -60,6 +60,9 @@ function ChatView() {
   const [sending, setSending] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
+  const [partnerTyping, setPartnerTyping] = useState(false);
+  const typingTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const lastTypingSent = useRef(0);
 
   // Open the chat: the other user and the newest page of messages.
   useEffect(() => {
@@ -112,18 +115,27 @@ function ChatView() {
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ block: "end" });
   }, [lastId]);
-  // Live: a new message from the other user appears at once.
+    // Live: a new message from the other user appears at once.
   useEffect(() => {
     if (!validId) return;
-    return subscribe({
+    const unsubscribe = subscribe({
       onMessage: (message) => {
         // A message from somebody else belongs to another chat.
         if (message.senderId !== userId) return;
+        // They sent the message, so they are not typing any more.
+        setPartnerTyping(false);
         setMessages((prev) =>
           prev.some((m) => m.id === message.id) ? prev : [...prev, message],
         );
         // The chat is open, so the new message is read right away.
         void markChatRead(userId).catch(() => {});
+      },
+      // The other user is typing: show it, and hide it after 3 quiet seconds.
+      onTyping: (fromId) => {
+        if (fromId !== userId) return;
+        setPartnerTyping(true);
+        if (typingTimer.current) clearTimeout(typingTimer.current);
+        typingTimer.current = setTimeout(() => setPartnerTyping(false), 4000);
       },
       // The connection came back after a break: fetch what we may have missed.
       onResync: () => {
@@ -141,7 +153,14 @@ function ChatView() {
         void markChatRead(userId).catch(() => {});
       },
     });
+    // Leaving the chat (it may stay alive in the background): forget the typing text.
+    return () => {
+      unsubscribe();
+      if (typingTimer.current) clearTimeout(typingTimer.current);
+      setPartnerTyping(false);
+    };
   }, [subscribe, userId, validId]);
+
   async function handleLoadOlder() {
     if (messages.length === 0) return;
     setLoadingOlder(true);
@@ -159,6 +178,15 @@ function ChatView() {
     } finally {
       setLoadingOlder(false);
     }
+  }
+
+    // At most one "typing" event every 2 seconds, and none for an empty box.
+  function notifyTyping(value: string) {
+    if (value.trim() === "") return;
+    const now = Date.now();
+    if (now - lastTypingSent.current < 2000) return;
+    lastTypingSent.current = now;
+    sendTyping(userId);
   }
 
   async function handleSend(event: FormEvent<HTMLFormElement>) {
@@ -269,6 +297,10 @@ function ChatView() {
         </ul>
       )}
 
+      <p className="min-h-6 text-sm text-foreground" role="status" aria-live="polite">
+        {partnerTyping ? `${partner.name} is typing…` : ""}
+      </p>
+
       {problem && (
         <p className="text-sm text-destructive" role="alert">
           {problem}
@@ -281,7 +313,10 @@ function ChatView() {
       >
         <input
           value={text}
-          onChange={(event) => setText(event.target.value)}
+                   onChange={(event) => {
+            setText(event.target.value);
+            notifyTyping(event.target.value);
+          }}
           maxLength={MAX_LENGTH}
           aria-label="Message"
           placeholder="Write a message…"
