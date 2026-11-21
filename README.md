@@ -26,7 +26,7 @@ Matches are always between an adopter and a dog. Two adopters, or two dogs, are 
 | Part | Technology | Version |
 | --- | --- | --- |
 | Backend | Java + Spring Boot | Java 21, Spring Boot 4.1.1 |
-| Frontend | Next.js + TypeScript + Tailwind CSS + shadcn/ui | Node 24 LTS, Next.js 16.4.1, Tailwind v4, TypeScript strict |
+| Frontend | Next.js + TypeScript + Tailwind CSS + shadcn/ui | Node 24 LTS, Next.js 16.4.5, Tailwind v4, TypeScript strict |
 | Database | PostgreSQL (with PostGIS) in Docker | PostgreSQL 17, PostGIS 3.5 |
 
 ## Setup and installation
@@ -115,7 +115,7 @@ The flow is the same for both roles; only the profile questions differ. To try b
 2. **Complete your profile.** Open **My profile** and fill in everything: about me, country and city, a profile picture (optional; JPEG, PNG or WebP up to 5 MB), and the matching questions. Adopters also choose what dog they want and at least one adoption country (their own country is selected already). Until the profile is complete, the recommendations page asks you to finish it. You can change everything later on the same page, including changing or removing the picture.
 3. **Recommendations.** Open **Recommendations** to see up to 10 matches, best first. When nobody matches (for example when you are the only user), the page says so instead of showing an error. Each card shows the main facts. **View profile** opens the full profile, **Dismiss** hides the match for good, and **Connect** sends a connection request.
 4. **Accept or reject.** The other user sees the request under **Connections → Requests** and can **Accept** or **Reject** it. After accepting, both users are connected.
-5. **Chat.** Only connected users can chat, and both see the same history. Open a chat with **Open chat** on the Connections page or on the connected user's profile. **Chats** lists all conversations, most recently active first. Messages arrive in real time, show the date and time, and an unread dot appears in the header and the chat list when a new message arrives. Older messages load page by page. While the other user types, the chat shows "Name is typing…".
+5. **Chat.** Only connected users can chat, and both see the same history. Open a chat with **Open chat** on the Connections page or on the connected user's profile. **Chats** lists all conversations, most recently active first. Messages arrive in real time, show the date and time, and an unread dot appears in the header and the chat list when a new message arrives. Older messages load page by page. While the other user types, the chat shows "Name is typing…". The chat, the chat list and the user's profile also show whether the other user is online.
 6. **Disconnect.** On the Connections page, click **Disconnect** and confirm. The two users can no longer see each other's profiles or chat, and they are not recommended to each other again.
 7. **Log out** with **Log out** in the header.
 
@@ -132,6 +132,7 @@ The backend is a REST API on http://localhost:8080. Every endpoint is described 
 | `GET /users/{id}` | id, name and profile picture link |
 | `GET /users/{id}/profile` | id + "about me" information |
 | `GET /users/{id}/bio` | id + the biographical data used for matching |
+| `GET /users/{id}/online` | `{ id, online }`: whether the user is online right now |
 | `GET /me`, `/me/profile`, `/me/bio` | the same for the logged-in user (`/me` also has the user's own e-mail, role and whether the profile is complete) |
 | `GET /recommendations` | at most 10 ids, best first, nothing else |
 | `GET /connections` | ids of connected users, nothing else |
@@ -140,7 +141,7 @@ The backend is a REST API on http://localhost:8080. Every endpoint is described 
 - Every user response includes the `id`.
 - `/users/{id}` endpoints answer **404** both when the user does not exist and when you are not allowed to see them, so nobody can tell the two apart.
 - Every endpoint except register, login and logout needs a logged-in user (401 otherwise).
-- Real-time messages, unread changes and typing events are pushed over a STOMP WebSocket (`ws://localhost:8080/ws`), so the frontend never polls. The only thing the browser sends over the WebSocket is the typing event, and the server passes it on only between connected users.
+- Real-time messages, unread changes, typing events and online status changes are pushed over a STOMP WebSocket (`ws://localhost:8080/ws`), so the frontend never polls. The only thing the browser sends over the WebSocket is the typing event, and the server passes it on only between connected users. Online status changes only go to users with a connection or request with that user.
 
 ## How matching works
 
@@ -257,8 +258,10 @@ To see the location rule, change Cookie's country to Latvia: Mari no longer gets
 
 ## Extra and bonus features
 
-- **Typing indicator** 
- - While a user types, the other user sees "Name is typing…" in the chat, in real time. It disappears a few seconds after they stop typing, or as soon as the message arrives. The server passes typing events on only between connected users, and nothing is saved.
+- **Typing indicator:**
+  - While a user types, the other user sees "Name is typing…" in the chat, in real time. It disappears a few seconds after they stop typing, or as soon as the message arrives. The server passes typing events on only between connected users, and nothing is saved.
+- **Online indicator:**
+  - The profile page, the open chat and the chat list show "Online" or "Offline" for the other user, updated in real time. A user is online while at least one of their tabs is open. Only users with a connection or request get live updates, and the status endpoint follows the same visibility rule as the profiles (404 otherwise).
 - **User experience:**  
   - Our own design with a consistent palette and fonts (Poppins and Kalam), 48 px touch-friendly buttons, and a friendly "Hi Name!" greeting in the header on every screen size.
   - An onboarding start page whose buttons open the register page with the right role already chosen; the form's wording follows the role ("Your name" or "Dog's name").
@@ -272,7 +275,10 @@ To see the location rule, change Cookie's country to Latvia: Mari no longer gets
 - **Security beyond the requirements:**
   - The JWT is kept in an HTTP-only cookie, so JavaScript on the page can never read it.
   - Uploaded pictures are checked by their first bytes, not by the file name or the type the browser sends, because those can be faked. Stored files get random names, and the server checks every path, so a crafted file name cannot reach other files.
-- **Automated tests:** 116 backend tests: every matching rule, the review rules (at most 10 ids, profile visibility), connections, chat history, unread counts, real-time delivery over the WebSocket, the typing event, and a check that the fast recommendations give the same result as the slow way.
+  - Profile pictures follow the same visibility rule as profiles: only the owner and users who may see the owner get the picture (404 otherwise).
+  - The WebSocket only accepts what the app uses: a browser may subscribe only to its own four queues and may send only typing events.
+  - Next.js is updated to 16.4.5, which fixes the security vulnerabilities published in November 2026.
+- **Automated tests:** 130 backend tests: every matching rule, the review rules (at most 10 ids, profile visibility), connections, chat history, unread counts, real-time delivery over the WebSocket, the typing event, online status, picture access, what a browser may do over the WebSocket, and a check that the fast recommendations give the same result as the slow way.
 - **Fast with many users:** recommendations load all profiles in a few database queries instead of one query per user.
 - **Safe test data tools:** seeding twice is refused with a clear message, and the drop command only removes the fictitious `@seed.example` users, never real accounts.
 - **Documentation:** the full API in `docs/api.md`, the allowed values shared by the frontend and backend in `docs/shared-values.md`, and the matching test cases in `docs/matching-test-cases.md`.
