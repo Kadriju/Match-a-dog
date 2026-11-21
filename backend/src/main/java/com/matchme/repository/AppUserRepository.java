@@ -12,4 +12,6 @@ public interface AppUserRepository extends JpaRepository<AppUser, Long> {
     Optional<AppUser> findByEmail(String email);
 
     List<AppUser> findByRole(String role);
+
+    Optional<AppUser> findByPictureUrl(String pictureUrl);
 }

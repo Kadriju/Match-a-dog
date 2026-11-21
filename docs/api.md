@@ -290,7 +290,9 @@ Adds or changes the logged-in user's picture. A new picture replaces the old one
 
 `pictureUrl` (from `GET /users/{id}` and `GET /me`) is a path on the backend, so the frontend shows the picture at `API_URL + pictureUrl`. Reading a picture needs a logged-in user (401 otherwise).
 
-## Connections (week 3)
+A picture follows the same visibility rule as the profile of its owner: it is shown only to the owner and to users who may see the owner (recommended, pending request or connected). For anyone else, and for a file that does not exist, the answer is the same 404. After a disconnect, an old picture link stops working for the other user.
+
+## Connections
 
 Connections are always between an adopter and a dog. A request can only be sent to a user the caller is allowed to see (see the visibility rule in the Project Plan); otherwise the answer is 404, so nobody can tell "doesn't exist" from "not allowed".
 
